@@ -1071,3 +1071,26 @@ test('DT-01: failed update check can retry and a current version has no install 
   await click('Done')
   assert.equal(attempts,2)
 })
+
+test('DT-01: project and SSH select fields match text inputs and keep the native menu',async t=>{
+  const {click,doc,window,button}=await desktop(t,async()=>assert.fail('Unexpected request'),{connect:false})
+  const style=doc.createElement('style')
+  style.textContent=readFileSync('dist'+html.match(/href="(\/assets\/[^"]+\.css)"/)[1],'utf8')
+  doc.head.append(style)
+  await waitFor(()=>button('Add server'))
+  const compare=(menu,field)=>{
+    const select=window.getComputedStyle(menu)
+    const input=window.getComputedStyle(field)
+    assert.equal(menu.tagName,'SELECT')
+    assert.equal(select.height,'39px')
+    assert.equal(select.appearance,'none')
+    for(const key of ['height','fontSize','fontWeight','lineHeight','borderRadius','borderTop','paddingTop','backgroundColor'])
+      assert.equal(select[key],input[key],key)
+    assert.equal(select.paddingRight,'36px')
+  }
+  compare(doc.querySelector('.server-filters select'),doc.querySelector('.server-filters input'))
+  await click('Add server')
+  const menus=[...doc.querySelectorAll('dialog select')]
+  assert(menus.length>=2)
+  for(const menu of menus)compare(menu,doc.querySelector('input[aria-label="Server name"]'))
+})
