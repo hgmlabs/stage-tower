@@ -1,0 +1,35 @@
+name: Check Stage Tower on macOS
+description: Test the interface, Rust backend and native terminal on Apple Silicon
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '26'
+        package-manager-cache: false
+    - name: Prepare the toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(uname -sm)" = "Darwin arm64"
+        rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
+        rustup default stable
+        npm ci --no-audit --no-fund
+        node scripts/release.mjs --check
+    - name: Test the interface
+      shell: bash
+      run: npm test
+    - name: Build pinned libghostty and test AppKit
+      shell: bash
+      run: |
+        set -euo pipefail
+        npm run prepare:ghostty
+        sh tests/terminal.sh
+    - name: Check Rust and test the signed update installer
+      shell: bash
+      working-directory: src-tauri
+      run: |
+        set -euo pipefail
+        cargo fmt --check
+        cargo clippy --all-targets --locked -- -D warnings
+        cargo test --locked

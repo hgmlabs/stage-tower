@@ -1,0 +1,84 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Test and sign the Apple Silicon app
+    if: github.repository == 'hgmlabs/stage-tower' && github.event.repository.private && startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a stable version from trunk
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/trunk
+          node scripts/release.mjs --check "$GITHUB_REF_NAME"
+      - uses: ./.github/actions/check-macos
+      - name: Build and check the app bundle
+        run: |
+          set -euo pipefail
+          npm run tauri -- build --bundles app --ci
+          app="src-tauri/target/release/bundle/macos/Stage Tower.app"
+          codesign --force --sign - --timestamp=none "$app"
+          codesign --verify --deep --strict "$app"
+      - name: Sign versioned update and create checksums
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: node scripts/release.mjs --package "src-tauri/target/release/bundle/macos/Stage Tower.app" "$RUNNER_TEMP/release"
+      - name: Verify the update on a disposable app copy
+        env:
+          STAGE_TOWER_RELEASE_DIR: ${{ runner.temp }}/release
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --locked update::tests::install_signed_update_in_disposable_bundle -- --exact
+          cd "$STAGE_TOWER_RELEASE_DIR"
+          shasum -a 256 -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stage-tower-release
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    name: Publish private GitHub release
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: stage-tower-release
+          path: release
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: release
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          sha256sum -c SHA256SUMS
+          version="${GITHUB_REF_NAME#v}"
+          name="Stage-Tower-$version-macos-arm64"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Stage Tower $version" \
+            --notes "Download $name.zip for Apple Silicon (macOS 13 or later). The app has a local ad hoc signature. For signed in-app updates, use GitHub CLI with read access to this private repository. See the operator guide for setup and limitations." \
+            "$name.zip" "$name.app.tar.gz" "$name.app.tar.gz.sig" latest.json SHA256SUMS
