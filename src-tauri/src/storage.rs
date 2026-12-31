@@ -65,9 +65,42 @@ impl Storage {
         guard
             .try_lock()
             .map_err(|_| "Settings are in use. Try again.")?;
-        let mut data = self.read(name)?;
-        let result = apply(&mut data)?;
-        self.write(name, &data)?;
-        Ok(result)
+        let result = self.read(name).and_then(|mut data| {
+            let result = apply(&mut data)?;
+            self.write(name, &data)?;
+            Ok(result)
+        });
+        // A child process can briefly inherit the open file during spawn. Release
+        // the lock explicitly before another write, even when validation failed.
+        guard
+            .unlock()
+            .map_err(|_| "Cannot release the settings lock.")?;
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn release_settings_lock_after_success_or_error_and_refuse_a_second_writer() {
+        let home = tempfile::tempdir().unwrap();
+        let store = Storage::open(home.path().to_owned()).unwrap();
+        let increment = || {
+            store.change("counter.json", |count: &mut u32| {
+                *count += 1;
+                Ok(*count)
+            })
+        };
+        assert_eq!(increment().unwrap(), 1);
+        let failed = store.change("counter.json", |count: &mut u32| {
+            *count += 1;
+            assert!(increment().unwrap_err().contains("in use"));
+            Err::<(), _>("Rejected".into())
+        });
+        assert_eq!(failed.unwrap_err(), "Rejected");
+        assert_eq!(increment().unwrap(), 2);
+        assert_eq!(store.read::<u32>("counter.json").unwrap(), 2);
     }
 }
