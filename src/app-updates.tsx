@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { version } from '../package.json'
 import { Modal } from './server-form'
 
-type Offer = {version:string; packageId:number; size:number; manifestId:number; manifestSize:number}
+type Offer = {version:string; size:number; manifestHash:string}
 type Status = {step:'checking'|'current'|'installing'} | {step:'ready';offer:Offer} | {step:'error';message:string}
 
 export function AppUpdates({disabled}:{disabled:boolean}) {

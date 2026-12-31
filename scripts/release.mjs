@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -63,7 +63,9 @@ execFileSync('node_modules/.bin/tauri',['signer','sign','--app-version',version,
 const signature = read(join(out,pkg+'.sig')).trim()
 assert(signature.length>0)
 const url = 'https://github.com/hgmlabs/stage-tower/releases/download/'+tag+'/'+pkg
-const metadata = {version,pub_date:new Date().toISOString(),platforms:{'darwin-aarch64':{signature,url}}}
+const size = statSync(join(out,pkg)).size
+assert(size > 0 && size <= 128*1024*1024)
+const metadata = {version,pub_date:new Date().toISOString(),platforms:{'darwin-aarch64':{signature,url,size}}}
 writeFileSync(join(out,'latest.json'),JSON.stringify(metadata,null,2)+'\n')
 const hashes = [zip,pkg,pkg+'.sig','latest.json'].map(file=>
   createHash('sha256').update(readFileSync(join(out,file))).digest('hex')+'  '+file)

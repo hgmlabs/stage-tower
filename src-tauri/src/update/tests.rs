@@ -3,49 +3,57 @@ use serde_json::{json, Value};
 use std::{fs, path::PathBuf, process::Command};
 use tauri::test::{mock_builder, mock_context, noop_assets};
 
-fn release(version: &str) -> Value {
-    json!({"tag_name":format!("v{version}"),"prerelease":false,"draft":false,"assets":[
-        {"id":5,"size":300,"name":"latest.json","state":"uploaded"},
-        {"id":6,"size":4000,"name":format!("Stage-Tower-{version}-macos-arm64.app.tar.gz"),"state":"uploaded"}
-    ]})
-}
-
 #[test]
-fn select_only_newer_stable_versions_with_matching_assets() {
-    let check = |list: Value| select(&serde_json::to_vec(&list).unwrap(), &Version::new(0, 1, 0));
-    assert!(check(json!([])).unwrap().is_none());
-    let mut draft = release("2.0.0");
-    draft["draft"] = json!(true);
-    let mut preview = release("1.9.0");
-    preview["prerelease"] = json!(true);
-    let skip = json!([
-        draft,
-        preview,
-        release("0.2.0-rc.1"),
-        release("0.1.0"),
-        release("0.0.9")
-    ]);
-    assert!(check(skip).unwrap().is_none());
-    let result = check(json!([
-        release("0.2.0"),
-        release("0.10.0"),
-        release("0.3.0")
-    ]))
-    .unwrap()
-    .unwrap();
-    assert_eq!(result.version, Version::new(0, 10, 0));
-    assert_eq!(result.package_id, 6);
-    assert_eq!(result.manifest_id, 5);
+fn only_offer_stable_updates_from_the_public_release() {
+    let settings: Value = serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+    let config = settings["plugins"]["updater"].clone();
+    assert_eq!(config["endpoints"], json!([github::MANIFEST]));
+    assert_eq!(config["requireSignedVersion"], true);
+    let mut context = mock_context(noop_assets());
+    context.package_info_mut().version = Version::new(0, 1, 0);
+    context
+        .config_mut()
+        .plugins
+        .0
+        .insert("updater".into(), config);
+    let app = mock_builder()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .build(context)
+        .unwrap();
+    let updater = app.updater().unwrap();
+    let release = |version: &str| {
+        json!({
+            "version":version,"platforms":{"darwin-aarch64":{
+                "size":4000,"signature":"example",
+                "url":format!("https://github.com/hgmlabs/stage-tower/releases/download/v{version}/Stage-Tower-{version}-macos-arm64.app.tar.gz")
+            }}
+        })
+    };
+    let check = |data: Value| restore(&updater, &serde_json::to_vec(&data).unwrap());
+    for skip in ["0.0.9", "0.1.0", "0.2.0-rc.1", "2.0.0+test"] {
+        assert!(check(release(skip)).unwrap().is_none());
+    }
+    assert!(check(json!({})).is_err());
+    let (offer, _) = check(release("0.10.0")).unwrap().unwrap();
+    assert_eq!(offer.version, Version::new(0, 10, 0));
+    assert_eq!(offer.size, 4000);
+    let mut changed = release("0.10.0");
+    changed["platforms"]["darwin-aarch64"]["signature"] = json!("other");
+    assert_ne!(offer, check(changed).unwrap().unwrap().0);
     for (key, value) in [
         ("size", json!(0)),
         ("size", json!(200_000_000)),
-        ("state", json!("new")),
-        ("name", json!("other.app.tar.gz")),
-        ("id", json!(0)),
+        ("size", Value::Null),
+        ("signature", json!(" ")),
+        ("url", json!("https://example.invalid/other.app.tar.gz")),
+        (
+            "url",
+            release("0.3.0")["platforms"]["darwin-aarch64"]["url"].clone(),
+        ),
     ] {
         let mut broken = release("0.5.0");
-        broken["assets"][1][key] = value;
-        assert!(check(json!([broken])).is_err());
+        broken["platforms"]["darwin-aarch64"][key] = value;
+        assert!(check(broken).is_err());
     }
     assert!(!packaged(Path::new("/temporary/target/debug/stage-tower")));
     assert!(packaged(Path::new(
@@ -100,6 +108,7 @@ fn fixture(folder: &Path, config: &mut Value, version: &Version) -> PathBuf {
     let signature = fs::read_to_string(artifact.with_extension("gz.sig")).unwrap();
     let manifest = json!({"version":version,"platforms":{"darwin-aarch64":{
         "signature":signature.trim(),
+        "size":fs::metadata(&artifact).unwrap().len(),
         "url":format!("https://github.com/hgmlabs/stage-tower/releases/download/v{version}/{}",archive(version))
     }}});
     fs::write(
@@ -142,12 +151,14 @@ fn install_signed_update_in_disposable_bundle() {
         .unwrap();
     let metadata = fs::read(directory.join("latest.json")).unwrap();
     let package = fs::read(directory.join(archive(&version))).unwrap();
-    let update = restore(&updater, &version, &metadata).unwrap();
+    let (offer, update) = restore(&updater, &metadata).unwrap().unwrap();
+    assert_eq!(offer.size, package.len() as u64);
+    assert_eq!(offer.version, version);
     update.verify(&package).unwrap();
     assert!(update.install(&package[1..]).is_err());
     let mut wrong: Value = serde_json::from_slice(&metadata).unwrap();
     wrong["platforms"]["darwin-aarch64"]["url"] = json!("https://example.invalid/other");
-    assert!(restore(&updater, &version, &serde_json::to_vec(&wrong).unwrap()).is_err());
+    assert!(restore(&updater, &serde_json::to_vec(&wrong).unwrap()).is_err());
     wrong["version"] = json!("9.9.9");
     let mismatched = updater.restore_update(wrong).unwrap().unwrap();
     assert!(mismatched.install(&package).is_err());

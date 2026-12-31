@@ -1,94 +1,75 @@
 use crate::storage::Result;
-use std::{path::Path, process::Stdio, time::Duration};
-use tokio::{io::AsyncReadExt, process::Command, time::timeout};
+use reqwest::{Client, Response, StatusCode};
+use std::time::Duration;
 
-const ACCESS: &str = "Cannot read Stage Tower releases. Check your network and sign in to GitHub CLI with access to hgmlabs/stage-tower.";
+pub(super) const MANIFEST: &str =
+    "https://github.com/hgmlabs/stage-tower/releases/latest/download/latest.json";
+const ACCESS: &str =
+    "Cannot read the Stage Tower release. Check your network connection and try again.";
 const INVALID: &str = "The update download was incomplete or too large. Check for updates again.";
 
-// Let GitHub CLI authenticate private downloads. The app never asks for a token,
-// passes one in its arguments, or forwards GitHub diagnostics to the web view.
-async fn get(endpoint: &str, accept: &str, limit: u64, seconds: u64) -> Result<Vec<u8>> {
-    let cli = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"]
-        .into_iter()
-        .find(|path| Path::new(path).is_file())
-        .ok_or("Install GitHub CLI and sign in to access private Stage Tower releases.")?;
-    let mut command = Command::new(cli);
-    command
-        .args(["api", "--hostname", "github.com", "--method", "GET"])
-        .arg(format!("repos/hgmlabs/stage-tower/releases{endpoint}"))
-        .args(["--header", accept])
-        .env("GH_PROMPT_DISABLED", "1")
-        .env("GH_NO_UPDATE_NOTIFIER", "1")
-        .env_remove("GH_FORCE_TTY")
-        .env_remove("GH_DEBUG");
-    timeout(Duration::from_secs(seconds), read(command, limit))
+async fn get(url: &str, seconds: u64) -> Result<Response> {
+    Client::builder()
+        .user_agent(concat!("StageTower/", env!("CARGO_PKG_VERSION")))
+        .https_only(true)
+        .timeout(Duration::from_secs(seconds))
+        .build()
+        .map_err(|_| ACCESS)?
+        .get(url)
+        .send()
         .await
-        .map_err(|_| "GitHub did not respond in time. Try again.")?
+        .map_err(|_| ACCESS.into())
 }
 
-async fn read(mut command: Command, limit: u64) -> Result<Vec<u8>> {
-    let mut child = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|_| ACCESS)?;
-    let mut output = Vec::new();
-    child
-        .stdout
-        .take()
-        .ok_or(ACCESS)?
-        .take(limit + 1)
-        .read_to_end(&mut output)
-        .await
-        .map_err(|_| ACCESS)?;
-    if output.len() as u64 > limit {
-        return Err(INVALID.into());
-    }
-    if !child.wait().await.map_err(|_| ACCESS)?.success() {
+async fn bounded(mut response: Response, limit: u64) -> Result<Vec<u8>> {
+    if response.status() != StatusCode::OK {
         return Err(ACCESS.into());
     }
-    Ok(output)
-}
-
-pub(super) async fn releases() -> Result<Vec<u8>> {
-    get(
-        "?per_page=100",
-        "Accept: application/vnd.github+json",
-        4 * 1024 * 1024,
-        20,
-    )
-    .await
-}
-
-pub(super) async fn asset(id: u64, size: u64) -> Result<Vec<u8>> {
-    let data = get(
-        &format!("/assets/{id}"),
-        "Accept: application/octet-stream",
-        size,
-        180,
-    )
-    .await?;
-    if data.len() as u64 != size {
+    let length = response.content_length();
+    if length.is_some_and(|size| size > limit) {
+        return Err(INVALID.into());
+    }
+    let mut data = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| INVALID)? {
+        if (data.len() + chunk.len()) as u64 > limit {
+            return Err(INVALID.into());
+        }
+        data.extend_from_slice(&chunk);
+    }
+    if data.is_empty() || length.is_some_and(|size| size != data.len() as u64) {
         return Err(INVALID.into());
     }
     Ok(data)
 }
 
+pub(super) async fn manifest() -> Result<Vec<u8>> {
+    bounded(get(MANIFEST, 20).await?, 64 * 1024).await
+}
+
+pub(super) async fn package(url: &str, size: u64) -> Result<Vec<u8>> {
+    let bytes = bounded(get(url, 180).await?, size).await?;
+    if bytes.len() as u64 != size {
+        return Err(INVALID.into());
+    }
+    Ok(bytes)
+}
+
 #[test]
-fn bounded_output_and_private_errors() {
+fn require_a_complete_bounded_response_and_keep_http_errors_private() {
+    use tauri::http::Response;
     tauri::async_runtime::block_on(async {
-        let output = |value: &str| {
-            let mut command = Command::new("/usr/bin/printf");
-            command.args(["%s", value]);
-            command
+        let body = |status: u16, text: &'static str| {
+            Response::builder()
+                .status(status)
+                .body(text)
+                .unwrap()
+                .into()
         };
-        assert_eq!(read(output("abc"), 3).await.unwrap(), b"abc");
-        assert_eq!(read(output("abcd"), 3).await.unwrap_err(), INVALID);
-        assert_eq!(
-            read(Command::new("/usr/bin/false"), 5).await.unwrap_err(),
-            ACCESS
-        );
+        assert_eq!(bounded(body(200, "abc"), 3).await.unwrap(), b"abc");
+        assert_eq!(bounded(body(200, ""), 3).await.unwrap_err(), INVALID);
+        assert_eq!(bounded(body(200, "abcd"), 3).await.unwrap_err(), INVALID);
+        assert_eq!(bounded(body(404, "missing"), 10).await.unwrap_err(), ACCESS);
+        assert_eq!(bounded(body(206, "part"), 10).await.unwrap_err(), ACCESS);
+        assert!(get("http://example.invalid/", 1).await.is_err());
     });
 }

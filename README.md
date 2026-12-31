@@ -6,7 +6,7 @@ Stage Tower is a macOS app for deploying selected Git branches to a staging or t
 
 ## Open the app
 
-Open [Stage Tower.app](artifacts/Stage%20Tower.app) on an Apple Silicon Mac. If you use the [local zip](artifacts/Stage-Tower-0.1.0-macos-arm64.zip), extract it first. The bundle contains the interface. It needs no development server.
+Download the [Apple Silicon zip](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.0/Stage-Tower-0.1.0-macos-arm64.zip). Compare its SHA-256 checksum with `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.0). Extract the archive and open **Stage Tower.app**. The bundle contains the interface. It needs no development server.
 
 This is an ad hoc signed test build for macOS 13 or later. The package test used macOS 27.3 on arm64. Public signing, notarization, Intel and older macOS versions have no acceptance result. If system policy prevents opening the package, use the local build instructions or ask the Mac administrator.
 
@@ -14,7 +14,7 @@ This is an ad hoc signed test build for macOS 13 or later. The package test used
 
 ## Check for app updates
 
-Stage Tower checks for updates only on request. It uses GitHub CLI to read published releases in the private [hgmlabs/stage-tower repository](https://github.com/hgmlabs/stage-tower/releases). Install [GitHub CLI](https://cli.github.com/) in its standard Homebrew location and use `gh auth login` with an account that can read this repository. The app does not ask for a GitHub token.
+Stage Tower checks [public GitHub releases](https://github.com/hgmlabs/stage-tower/releases) only on request. You can check for updates without a GitHub account or GitHub CLI. Keep the app in a folder you can write to.
 
 1. Finish any deployment. Close the terminal and disconnect from SSH.
 2. Select **Updates** at the bottom of the sidebar. Check the installed version and the new version.

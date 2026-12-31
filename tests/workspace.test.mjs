@@ -1018,7 +1018,7 @@ test('DT-03: move a saved server, edit its tags, rename and remove the empty pro
 })
 
 test('DT-01: update checks are manual and installation needs a second action while disconnected', async t=>{
-  const offer={version:'0.2.1',packageId:33,size:5242880,manifestId:34,manifestSize:500}
+  const offer={version:'0.2.1',size:5242880,manifestHash:'a'.repeat(64)}
   const actions=[]
   const {click,button,doc}=await desktop(t,async (command,args)=>{
     actions.push(command)
@@ -1058,11 +1058,11 @@ test('DT-01: failed update check can retry and a current version has no install 
   const {click,button,doc}=await desktop(t, async command=>{
     assert.equal(command,'check_app_update')
     attempts++
-    if(attempts===1)throw 'Check your network and GitHub CLI.'
+    if(attempts===1)throw 'Check your network connection.'
     return new Promise(resolve=>{complete=resolve})
   },{connect:false})
   await click('Check for updates')
-  assert.match(doc.querySelector('dialog [role=alert]').textContent,/GitHub CLI/)
+  assert.match(doc.querySelector('dialog [role=alert]').textContent,/network connection/)
   await click('Try again')
   assert(button('Close').disabled)
   assert.match(doc.querySelector('dialog [role=status]').textContent,/Checking/)
