@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowDown, ArrowUp, GitMerge, GripVertical, X } from 'lucide-react'
+import { flushSync } from 'react-dom'
+import { GitMerge, GripVertical, X } from 'lucide-react'
 import type { Branch } from './branches'
 import type { Inspect } from './commits'
 
@@ -87,13 +88,22 @@ export function SourceOrder({sources,change,inspect}:Props) {
       {sources.map(({name,remote},index)=><li key={name} data-sortable={sortable} className={marker(index)}
         onPointerDown={event=>begin(event,name)}
         style={preview?.from===index?{transform:'translateY('+preview.shift+'px)'}:undefined}>
-        <span className="drag-grip" title={sortable?'Drag to reorder':'Add another branch to reorder'}><GripVertical/></span>
+        <span className="drag-grip" role="slider" tabIndex={sortable?0:-1} aria-disabled={!sortable}
+          aria-label={'Merge position for '+name} aria-orientation="vertical" aria-valuemin={1}
+          aria-valuenow={index+1} aria-valuemax={sources.length} aria-valuetext={(index+1)+' of '+sources.length}
+          title={sortable?'Drag to reorder':'Add another branch to reorder'}
+          onKeyDown={event=>{
+            if(!sortable || gesture.current)return
+            const positions:Record<string,number>={ArrowUp:index-1,ArrowDown:index+1,Home:0,End:sources.length-1}
+            if(!Object.hasOwn(positions,event.key))return
+            event.preventDefault()
+            flushSync(()=>move(index,positions[event.key]))
+            event.currentTarget.focus()
+          }}><GripVertical/></span>
         <span className="order-number">{index+1}</span>
         <button className="branch-link grow" aria-label={'Inspect origin/'+name} onClick={()=>inspect(sources[index],'remote')}>
           <strong>{name}</strong><code>{remote?.slice(0,10)}</code>
         </button>
-        <button className="icon" aria-label={'Move '+name+' up'} disabled={!index} onClick={()=>move(index,index-1)}><ArrowUp/></button>
-        <button className="icon" aria-label={'Move '+name+' down'} disabled={index===sources.length-1} onClick={()=>move(index,index+1)}><ArrowDown/></button>
         <button className="icon" aria-label={'Remove '+name} onClick={()=>change(sources.filter(item=>item.name!==name))}><X/></button>
       </li>)}
     </ol>

@@ -54,7 +54,8 @@ th:first-child { width: 52% }
 .order .icon { padding: 5px }
 .order li[data-sortable=true] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; touch-action: none }
 .order li[data-sortable=true]:hover { background: #f7f9fc }
-.order .drag-grip { display: flex; color: #8090a7 }
+.order .drag-grip { display: flex; align-items: center; justify-content: center; min-width: 24px; min-height: 32px; color: #8090a7; border-radius: 5px }
+.order .drag-grip:focus-visible { outline: 3px solid #83b0ff; outline-offset: -3px; color: var(--blue) }
 .drag-grip svg { width: 16px; height: 18px; pointer-events: none }
 .order li[data-sortable=false] .drag-grip { opacity: .4 }
 .order li.moving, .order li.moving:hover { z-index: 2; cursor: grabbing; background: #f1f6ff; border-radius: 6px; opacity: .87; box-shadow: 0 2px 8px #203e6526 }

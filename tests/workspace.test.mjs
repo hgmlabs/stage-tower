@@ -186,6 +186,15 @@ async function openShop(t,backend) {
   return app
 }
 
+async function moveGrip(doc,name,key) {
+  const grip=[...doc.querySelectorAll('.order .drag-grip')].find(item=>item.getAttribute('aria-label')==='Merge position for '+name)
+  assert(grip,'Missing drag handle for '+name)
+  grip.focus()
+  grip.dispatchEvent(new doc.defaultView.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
+  await delay(10)
+  assert.equal(doc.activeElement,grip)
+}
+
 test('T04 and T07: base, local target, filter and source order stay independent',async t=>{
   let saved=null
   const serve=repository(path=>({...sample(path),saved,primary:null}))
@@ -208,7 +217,7 @@ test('T04 and T07: base, local target, filter and source order stay independent'
   assert(!button('Add feature/cart'))
   await type(doc,'input[type=search]','')
   await click('Add fix/tax')
-  await click('Move fix/tax up')
+  await moveGrip(doc,'fix/tax','ArrowUp')
   assert.deepEqual(order(),['fix/tax','feature/cart'])
   assert.equal(base(),'master')
   assert.equal(target(),'trunk')
@@ -266,7 +275,7 @@ test('DT-15: review shows exact inputs, editing revokes approval and invalid scr
     ()=>type(doc,scriptInput,'/scripts/update2'),
     ()=>select(doc,'Remote base','main'),
     ()=>select(doc,'Local target','release'),
-    ()=>click('Move fix/tax up'),
+    ()=>moveGrip(doc,'fix/tax','ArrowUp'),
     ()=>click('Remove fix/tax'),
     ()=>type(doc,scriptInput,'/invalid')
   ]){
@@ -660,11 +669,26 @@ test('T04 T06 T07: drag and drop orders pinned commits, cancel leaves them in pl
   const start=['fix/tax','fix/included','feature/cart']
   await click('Add fix/tax')
   assert.equal(rows()[0].dataset.sortable,'false')
+  assert.equal(rows()[0].querySelector('.drag-grip').tabIndex,-1)
   await click('Add fix/included')
   await click('Add feature/cart')
   assert([...rows()].every(node=>node.dataset.sortable==='true'))
   assert(!button('Add trunk')&&!button('Add master')&&!button('Add fix/tax'))
   const list=doc.querySelector('.order')
+  assert.equal(list.querySelectorAll('button[aria-label^="Move "]').length,0)
+  for(const row of rows()) {
+    assert.equal(row.querySelectorAll('button').length,2)
+    assert(row.querySelector('.branch-link') && row.querySelector('button[aria-label^="Remove "]'))
+    assert.equal(row.querySelector('.drag-grip').tabIndex,0)
+  }
+  await moveGrip(doc,'fix/tax','ArrowUp')
+  assert.deepEqual(order(),start)
+  await moveGrip(doc,'fix/tax','ArrowDown')
+  assert.deepEqual(order(),['fix/included','fix/tax','feature/cart'])
+  await moveGrip(doc,'fix/tax','End')
+  assert.equal(rows()[2].querySelector('.drag-grip').getAttribute('aria-valuenow'),'3')
+  await moveGrip(doc,'fix/tax','Home')
+  assert.deepEqual(order(),start)
   list.getBoundingClientRect=()=>({left:0,top:0,right:210,bottom:150})
   window.Element.prototype.setPointerCapture=pointer=>assert.equal(pointer,1)
   for(const row of rows()){
@@ -720,7 +744,7 @@ test('T04 T06 T07: drag and drop orders pinned commits, cancel leaves them in pl
   assert(!button('Reset and deploy'))
   assert.deepEqual(order(),start)
   await click('Remove fix/included')
-  await click('Move feature/cart up')
+  await moveGrip(doc,'feature/cart','ArrowUp')
   await click('Review changes')
   assert.deepEqual(Array.from(reviews[1].sources,s=>s.name),['feature/cart','fix/tax'])
   await click('Cancel')

@@ -102,7 +102,7 @@ Inspection reads committed files. It leaves local edits and deployment choices i
 3. The app fetches and prunes origin branches immediately. Compare **Server local** and **Remote · origin**. A failed fetch disables deployment.
 4. Check **Remote base**. The app suggests the remote default when it is main, master or trunk. A manual choice is saved per server, working user and path. Choose **Use default** to clear it. If no suggestion is valid, choose a listed primary branch.
 5. Select **Local target**. A remote-only name creates a local branch. The base and target may have the same name.
-6. Choose **+** beside each remote source. Drag its six-dot handle in **Merge order**. The top branch merges first. Use the arrow buttons for keyboard access. The target, base and duplicate names cannot be added.
+6. Choose **+** beside each remote source. Drag its six-dot handle in **Merge order**. The top branch merges first. For keyboard access, focus the handle and press Up, Down, Home or End. The target, base and duplicate names cannot be added.
 7. Enter the absolute path of the update script. Choose **Review changes**.
 8. Check the server, origin, folder, local edits, previous target tip, replacement commit, lost commits, ordered source IDs and script. Cancel if anything is unexpected. Cancel leaves working files and local heads unchanged. A refresh can update remote-tracking refs.
 9. Choose **Reset and deploy** once. Save the run ID. Check both Git and script results in **History**.
