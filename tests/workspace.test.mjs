@@ -1014,3 +1014,60 @@ test('DT-03: move a saved server, edit its tags, rename and remove the empty pro
   assert(button('Connect Fixture'))
   assert.deepEqual(saved,['edit_server','rename_project','remove_project'])
 })
+
+test('DT-01: update checks are manual and installation needs a second action while disconnected', async t=>{
+  const offer={version:'0.2.1',packageId:33,size:5242880,manifestId:34,manifestSize:500}
+  const actions=[]
+  const {click,button,doc}=await desktop(t,async (command,args)=>{
+    actions.push(command)
+    if(command==='check_app_update')return offer
+    if(command==='install_app_update') {
+      assert.deepEqual(JSON.parse(JSON.stringify(args.offer)),offer)
+      throw 'The signature or version is invalid.'
+    }
+    if(command==='browse')return {path:'/home/lab',entries:[]}
+    throw Error(command)
+  },{connect:false})
+  await waitFor(()=>button('Connect Fixture'))
+  assert.equal(actions.length,0)
+  const installed=JSON.parse(readFileSync('package.json','utf8')).version
+  assert(button('Check for updates').textContent.includes('v'+installed))
+  await click('Check for updates')
+  const dialog=()=>doc.querySelector('dialog[aria-label="Stage Tower updates"]')
+  assert.match(dialog().textContent,/0\.2\.1.*5\.0 MB/)
+  await click('Later')
+  assert(!dialog())
+  assert.deepEqual(actions,['check_app_update'])
+  await click('Check for updates')
+  await click('Install and restart')
+  assert.match(dialog().querySelector('[role=alert]').textContent,/signature/)
+  assert(!button('Install and restart'))
+  await click('Done')
+  assert.deepEqual(actions,['check_app_update','check_app_update','install_app_update'])
+  await click('Connect Fixture')
+  assert(button('Check for updates').disabled)
+  await click('Disconnect')
+  assert(!button('Check for updates').disabled)
+})
+
+test('DT-01: failed update check can retry and a current version has no install button',async t=>{
+  let complete
+  let attempts=0
+  const {click,button,doc}=await desktop(t, async command=>{
+    assert.equal(command,'check_app_update')
+    attempts++
+    if(attempts===1)throw 'Check your network and GitHub CLI.'
+    return new Promise(resolve=>{complete=resolve})
+  },{connect:false})
+  await click('Check for updates')
+  assert.match(doc.querySelector('dialog [role=alert]').textContent,/GitHub CLI/)
+  await click('Try again')
+  assert(button('Close').disabled)
+  assert.match(doc.querySelector('dialog [role=status]').textContent,/Checking/)
+  complete(null)
+  await waitFor(()=>button('Done'))
+  assert.match(doc.querySelector('dialog [role=status]').textContent,/No newer release/)
+  assert(!button('Install and restart'))
+  await click('Done')
+  assert.equal(attempts,2)
+})

@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
+import { AppUpdates } from './app-updates'
 import { History } from './history'
 import { FolderGit2, LockKeyhole, Server, History as HistoryIcon } from 'lucide-react'
 import { Servers } from './servers'
@@ -22,6 +23,7 @@ function App() {
         {connected && <button aria-current={!history?'page':undefined} onClick={()=>setHistory(false)}><FolderGit2/>Deployment</button>}
         <button aria-current={history?'page':undefined} onClick={()=>setHistory(true)}><HistoryIcon/>History</button>
       </nav>
+      <AppUpdates disabled={!!connected || current?.state==='testing' || current?.state==='connecting'}/>
       <footer><LockKeyhole/>{connected ? 'SSH connected' : 'Secure Shell'}</footer>
     </aside>
     <main hidden={history}>{connected

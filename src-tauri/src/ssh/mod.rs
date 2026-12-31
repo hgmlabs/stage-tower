@@ -40,11 +40,34 @@ struct Attempt {
 }
 
 #[derive(Default)]
-pub struct Sessions(Mutex<HashMap<Uuid, Attempt>>);
+pub struct Sessions(Mutex<HashMap<Uuid, Attempt>>, AtomicBool);
+
+pub struct UpdatePermit<'a>(&'a AtomicBool);
+
+impl Drop for UpdatePermit<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
 
 impl Sessions {
+    // Reserve installation under the same lock that admits a new SSH login.
+    pub fn reserve_update(&self) -> Result<UpdatePermit<'_>> {
+        let sessions = self.0.lock().map_err(|_| client::NO_SESSION)?;
+        if !sessions.is_empty() {
+            return Err("Disconnect from the server before installing an update.".into());
+        }
+        if self.1.swap(true, Ordering::AcqRel) {
+            return Err("An update is already in progress.".into());
+        }
+        Ok(UpdatePermit(&self.1))
+    }
+
     fn start(&self, server: Uuid, attempt: Uuid) -> Result<Arc<AtomicBool>> {
         let mut sessions = self.0.lock().map_err(|_| client::NO_SESSION)?;
+        if self.1.load(Ordering::Acquire) {
+            return Err("Wait for the app update to finish.".into());
+        }
         if sessions.contains_key(&attempt) {
             return Err("This connection is already open.".into());
         }

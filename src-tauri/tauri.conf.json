@@ -20,6 +20,13 @@
       ]
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIyQTQ5ODE1MUEyODI3MjgKUldRb0p5Z2FGWmlrSWprcHV5dm5KYVJUU2hSRG9oa1k3cHFjUXA3MWg1Zi91aERKRWROTkVJWUYK",
+      "requireSignedVersion": true,
+      "endpoints": ["https://github.com/hgmlabs/stage-tower/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["app"],

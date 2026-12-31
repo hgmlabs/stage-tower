@@ -324,3 +324,17 @@ fn s10_kerberos_and_host_prerequisites() {
         assert!(message.contains("system host key") || message.contains("support"));
     }
 }
+
+#[test]
+fn updates_and_logins_cannot_overlap() {
+    let sessions = Sessions::default();
+    let id = Uuid::new_v4();
+    sessions.start(Uuid::new_v4(), id).unwrap();
+    assert!(sessions.reserve_update().is_err());
+    sessions.close(id).unwrap();
+    let reservation = sessions.reserve_update().unwrap();
+    assert!(sessions.reserve_update().is_err());
+    assert!(sessions.start(Uuid::new_v4(), id).is_err());
+    drop(reservation);
+    sessions.start(Uuid::new_v4(), id).unwrap();
+}

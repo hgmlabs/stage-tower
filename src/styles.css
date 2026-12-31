@@ -36,7 +36,15 @@ nav { display: grid; gap: 5px }
 nav button { width: 100%; justify-content: start; padding: 10px 14px; gap: 11px; font-size: 14px; background: none; color: #b7c6df; border: none }
 nav button:hover:enabled { background: #223354; color: white }
 nav [aria-current=page] { background: #2a416d; color: #fff }
-aside footer { margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #ffffff1f; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #a6b8d5 }
+.app-updates {
+  margin-top: auto; margin-bottom: -18px; padding: 10px 12px; justify-content: start; gap: 9px;
+  border: 0; box-shadow: none; background: transparent; color: #c4d1e8; font-weight: 500;
+}
+.app-updates span { margin-left: auto; font-variant-numeric: tabular-nums; color: #a6b8d5; font-size: 12px }
+.app-updates:hover:enabled { color: white; background: #223354 }
+.update-current { display: flex; gap: 8px; align-items: center; color: #167958 }
+.update-current svg { width: 18px }
+aside footer { padding: 16px 12px 0; border-top: 1px solid #ffffff1f; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #a6b8d5 }
 main { padding: 32px clamp(24px, 3.3vw, 56px); display: flex; flex-direction: column; overflow: auto; gap: 24px }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px }
 .page-heading p { margin-top: 5px }

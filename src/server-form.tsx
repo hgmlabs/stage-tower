@@ -19,7 +19,7 @@ export type Catalog = {projects: Project[]; servers: Server[]}
 export type Destination = {projectId: string; server?: Server}
 const initial: Profile = { name: '', host: '', username: '', port: 22, authentication: 'automatic', timeout: 60 }
 
-export function Modal({title, close, children}: {title: string; close: () => void; children: ReactNode}) {
+export function Modal({title, close, children, locked=false}: {title: string; close: () => void; children: ReactNode; locked?: boolean}) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current!
@@ -27,8 +27,8 @@ export function Modal({title, close, children}: {title: string; close: () => voi
     element.querySelector('input')?.focus()
     return () => element.close()
   }, [])
-  return <dialog aria-label={title} ref={dialog} onCancel={event => {event.preventDefault(); close()}}>
-    <header className="spread"><h2>{title}</h2><button className="icon" onClick={close} aria-label="Close"><X/></button></header>
+  return <dialog aria-label={title} ref={dialog} onCancel={event => {event.preventDefault(); if (!locked) close()}}>
+    <header className="spread"><h2>{title}</h2><button className="icon" disabled={locked} onClick={close} aria-label="Close"><X/></button></header>
     {children}
   </dialog>
 }

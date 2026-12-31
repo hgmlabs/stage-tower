@@ -12,6 +12,16 @@ This is an ad hoc signed test build for macOS 13 or later. The package test used
 
 **Use a dedicated test checkout first.** The app updates files in place. A reader can see intermediate changes. A reset can discard edits and remove commits from the local target. The app cannot restore discarded edits or undo script effects.
 
+## Check for app updates
+
+Stage Tower checks for updates only on request. It uses GitHub CLI to read published releases in the private [hgmlabs/stage-tower repository](https://github.com/hgmlabs/stage-tower/releases). Install [GitHub CLI](https://cli.github.com/) in its standard Homebrew location and use `gh auth login` with an account that can read this repository. The app does not ask for a GitHub token.
+
+1. Finish any deployment. Close the terminal and disconnect from SSH.
+2. Select **Updates** at the bottom of the sidebar. Check the installed version and the new version.
+3. Select **Later** to keep using the current app. Select **Install and restart** to update now.
+
+The app checks the release again. It verifies the signature and the signed version before replacing the app. If the download, signature or version check fails, the app keeps the current version. Settings and history stay in the application data directory. To recover from an interrupted installation, extract the verified zip of the same version.
+
 ## Prepare the server
 
 - Use a trusted Linux host with an SSH account that can run fixed, noninteractive operations. The test host used Ubuntu 24.04, Git 2.43 and Python 3.12.3. Provide `git` and `python3` (3.10 or later) on its noninteractive PATH. Avoid shell startup output. The app sends the worker for each request. It installs no server daemon.
@@ -130,7 +140,7 @@ The Mac stores profiles, trust pins, base choices and run summaries under `~/Lib
 
 ## Build and verify
 
-Use macOS with Apple developer tools, system OpenSSH, Node.js and Rust. The tested build used Node 26.15.1, npm 11.21.3 and Rust 1.100.1. The Rust manifest declares a minimum of 1.89. From the project directory, run the following commands.
+Use macOS with Apple developer tools, system OpenSSH, Node.js and Rust. The tested build used Node 26.15.1, npm 11.21.3 and Rust 1.100.1. The Rust manifest declares a minimum of 1.90. From the project directory, run the following commands.
 
 ```sh
 npm ci

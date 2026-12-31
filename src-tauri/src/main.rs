@@ -2,6 +2,7 @@ mod profiles;
 mod remote;
 mod ssh;
 mod storage;
+mod update;
 use tauri::Manager;
 
 fn main() -> std::process::ExitCode {
@@ -9,6 +10,7 @@ fn main() -> std::process::ExitCode {
         return ssh::dialog::helper();
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ssh::Sessions::default())
         .setup(|app| {
             let directory = match std::env::var_os("DEPLOY_TOWER_DATA_DIR") {
@@ -19,6 +21,8 @@ fn main() -> std::process::ExitCode {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            update::check_app_update,
+            update::install_app_update,
             profiles::list_servers,
             profiles::projects::add_project,
             profiles::projects::rename_project,
