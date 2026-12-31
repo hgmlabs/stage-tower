@@ -1,0 +1,32 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Stage Tower",
+  "identifier": "com.hgmlabs.deploy-tower",
+  "version": "0.1.0",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1437",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Stage Tower", "width": 1100, "height": 745, "minWidth": 880, "minHeight": 620, "center": true }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
+      "capabilities": [
+        { "identifier": "desktop", "windows": ["main"], "permissions": ["core:default"] }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "copyright": "Copyright (c) 2026 HGM Software <hgm.com.tr>",
+    "publisher": "HGM Software",
+    "resources": {"../LICENSE": "LICENSE", "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"},
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"],
+    "macOS": { "minimumSystemVersion": "13.0" }
+  }
+}

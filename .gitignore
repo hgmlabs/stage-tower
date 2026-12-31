@@ -1,0 +1,18 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/vendor/libghostty-vt/
+src-tauri/gen/
+.DS_Store
+*.local
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local packages and signing material
+/artifacts/
+*.key
+*.p8
+*.p12
+.env
+.env.*
