@@ -198,6 +198,7 @@ Use macOS with Apple developer tools, system OpenSSH, Node.js and Rust. The test
 From the project directory, run the following commands.
 
 <div align="center">
+<a name="build-commands">
 <div align="left">
 
 ```sh
@@ -215,6 +216,7 @@ npm run plan
 ```
 
 </div>
+</a>
 </div>
 
 Use `npm run tauri -- dev` for development. Set `DEPLOY_TOWER_DATA_DIR` to a new private absolute directory for isolated tests.
