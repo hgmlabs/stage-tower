@@ -17,5 +17,6 @@ __pycache__/
 .env
 .env.*
 
-# This legacy lab screenshot includes a temporary key file path.
-/evidence/screenshots/final/2026-12-31-02-import.jpg
+# Local work plan and acceptance evidence
+/plan/
+/evidence/

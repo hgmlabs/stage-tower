@@ -4,9 +4,9 @@
 
 Stage Tower is a macOS app for deploying selected Git branches to a staging or test server over SSH. Choose a base branch, set the merge order and review the changes before running your update script.
 
-![Stage Tower preparing to merge feature/discounts and fix/cart-total into staging, starting from origin/main.](evidence/screenshots/demo/branches.webp)
+![Stage Tower preparing to merge feature/discounts and fix/cart-total into staging, starting from origin/main.](https://hgm.com.tr/stage-tower/assets/branches.webp?v=9ea81772)
 
-[Work plan and progress](plan/implementation-plan.html) · [Acceptance report](evidence/acceptance.md) · [Disposable test setup](tests/lab/README.md) · [Workflow diagram](plan/deployment-workflow.html)
+[Disposable test setup](tests/lab/README.md)
 
 ## Open the app
 
@@ -39,7 +39,7 @@ The app checks the release again. It verifies the signature and the signed versi
 
 Stage Tower opens on **Servers**. It uses native authentication dialogs, an optional terminal and a separate deployment progress view.
 
-![The Servers screen groups sample SSH connections by project and shows tags for staging and test environments.](evidence/screenshots/demo/servers.webp)
+![The Servers screen groups sample SSH connections by project and shows tags for staging and test environments.](https://hgm.com.tr/stage-tower/assets/servers.webp?v=d656977c)
 
 Choose **Add project** and enter a name. The app groups older connections under **Existing servers**. You can rename a project. Move or remove its servers before you remove the project.
 
@@ -99,7 +99,7 @@ Select a folder to fetch its branches. Click a branch name under **Remote source
 
 Each row shows the changed file count, lines added (+) and lines removed (−). A rename counts as one file. Binary files count toward the file total only.
 
-![Three commits on fix/cart-total with counts of changed files, additions and deletions.](evidence/screenshots/demo/commits.webp)
+![Three commits on fix/cart-total with counts of changed files, additions and deletions.](https://hgm.com.tr/stage-tower/assets/commits.webp?v=991e2fd8)
 
 Open a commit to see its full ID, author, date and changed files. Choose a file on the left to compare its removed and added lines. A merge shows changes from its first parent. An initial commit shows additions. Close the diff to return to the list. Use **Older** or **Newer** for another page of 40 commits.
 
@@ -117,7 +117,7 @@ Inspection reads committed files. It leaves local edits and deployment choices i
 8. Check the server, origin, folder, local edits, previous target tip, replacement commit, lost commits, ordered source IDs and script. Cancel if anything is unexpected. Cancel leaves working files and local heads unchanged. A refresh can update remote-tracking refs.
 9. Choose **Reset and deploy** once. Save the run ID. Check both Git and script results in **History**.
 
-![The deployment review shows the Storefront server, the reset to origin/main, local files, merge order and update script.](evidence/screenshots/demo/review.webp)
+![The deployment review shows the Storefront server, the reset to origin/main, local files, merge order and update script.](https://hgm.com.tr/stage-tower/assets/review.webp?v=c0f2be48)
 
 In the Storefront example, the base is `origin/main` and the target is `staging`. The app locks the shared Git directory and fetches again. If a reviewed input changed, refresh and review it again. The app checks for protected file and directory collisions before any reset. It moves ordinary untracked files to a private run folder and discards reviewed staged and tracked edits. It keeps ignored files in place.
 
@@ -168,4 +168,4 @@ codesign --verify --deep --strict "$app"
 npm run plan
 ```
 
-Use `npm run tauri -- dev` for development. Set `DEPLOY_TOWER_DATA_DIR` to a new private absolute directory for isolated tests. Use the [test guide](tests/lab/README.md) for the ignored integration cases. Never aim them at a live checkout. The [source plan](plan/implementation-plan.html) is the progress register. The acceptance report records the package identity and remaining test requirements.
+Use `npm run tauri -- dev` for development. Set `DEPLOY_TOWER_DATA_DIR` to a new private absolute directory for isolated tests. Use the [test guide](tests/lab/README.md) for the ignored integration cases. Never aim them at a live checkout. Run `npm run plan` in a workspace that has a local copy of the implementation plan.
