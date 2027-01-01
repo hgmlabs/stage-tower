@@ -17,7 +17,7 @@ use std::{
 
 fn lab() -> PathBuf {
     let root = PathBuf::from(std::env::var_os("DEPLOY_TOWER_LAB").expect("Use tests/lab/run.sh"));
-    assert!(root.join("run.qcow2").is_file());
+    assert!(root.join("run.qcow2").is_file() || root.join("docker-id").is_file());
     root
 }
 

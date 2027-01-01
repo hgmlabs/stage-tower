@@ -9,7 +9,8 @@ from machine import command, ssh
 
 
 def prepare(folder):
-    assert (folder/'run.qcow2').is_file() and (folder/'identity').is_file()
+    assert (folder/'run.qcow2').is_file() or (folder/'docker-id').is_file()
+    assert (folder/'identity').is_file()
     password=(folder/'test-password').read_bytes()
     authorized=[]
     for kind,key in [('ed25519',ed25519.Ed25519PrivateKey.generate()),

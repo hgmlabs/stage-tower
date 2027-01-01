@@ -2,7 +2,31 @@
 
 Use this procedure only for new local guests. The integration tests change test files and branches, simulate interruptions and exercise the Mac Keychain with random test IDs. They do not push. They have no production server option.
 
-## Dependencies
+## Docker
+
+Use a local Docker engine with a Unix socket. Run the commands from the project root. The Docker build downloads Debian packages. Only the test files and two SSH source modules enter the build context. The runner creates test keys after the image is built.
+
+For the host-based SSH check, install Python 3, OpenSSL and OpenSSH. This command also runs on Linux in GitHub Actions.
+
+```sh
+python3 tests/lab/docker_lab.py --host-only
+```
+
+Two containers use separate addresses and filesystems on an internal network. The client compiles the app's `enterprise.rs` and `preflight.rs` into a small test program. The program checks for missing client keys first. It then checks server rejection, a trusted login as the lab user, and rejection after trust is revoked. Only the test client enables host signing. The Linux result does not establish that a particular Mac permits host signing.
+
+For the full run, use Apple Silicon macOS with the app build tools, Python 3.12, OpenSSL and MIT Kerberos at `/opt/homebrew/opt/krb5`. Reserve six consecutive local ports starting at 49550 and port 49988 for the private realm. Use `--port` to change the first SSH port.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r tests/lab/requirements.txt
+.venv/bin/python tests/lab/docker_lab.py
+```
+
+The full run uses the Mac SSH client against a Docker server. A relay publishes the six SSH ports on loopback. The server has no external route or host mounts. The lab server disables source penalties because all test accounts share one relay address. Cancellation and rejection cases must not prevent the next test from connecting.
+
+The runner uses isolated Kerberos tickets, runs the integration suite twice with fresh repositories and repeats the enterprise check with an expired ticket. Use `--passes 1` for one diagnostic pass. It removes its containers, network, test profiles and private key files on exit. The build cache can remain. The FIDO2 and smart-card hardware checks still need physical devices.
+
+## QEMU dependencies
 
 Use Apple Silicon macOS with developer tools, Node, Rust, OpenSSH, Python 3.12, `hdiutil`, and an OpenSSL command that supports `passwd -6`. The lab uses QEMU with HVF, ARM64 EFI firmware and loopback port forwarding. It defaults to `/opt/podman/qemu`. Set `DEPLOY_TOWER_QEMU` to a compatible QEMU prefix if needed. The realm helper uses MIT Kerberos at `/opt/homebrew/opt/krb5`. Use an otherwise unused lab work directory and unused ports.
 
@@ -84,7 +108,7 @@ DEPLOY_TOWER_TEST_SOFTHSM=empty \
 SOFTHSM2_CONF="$WORK/provider/empty.conf" sh tests/lab/run.sh hardware_
 ```
 
-The hardware matrix still requires an enrolled test security key, smart card and reader. Host-based verification requires a provisioned Mac and a separate trusting guest. Do not change the current Mac's system signing policy for these tests.
+The hardware matrix still requires an enrolled test security key, smart card and reader. To verify host-based login from the packaged app, use a provisioned test Mac and a separate trusting guest. Keep the current Mac's system signing policy unchanged.
 
 ## Check a switched account
 

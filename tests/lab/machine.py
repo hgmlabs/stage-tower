@@ -22,12 +22,10 @@ def generate_key(folder, filename, *options):
     return path.with_suffix('.pub').read_text().strip()
 
 
-def prepare(root, image, port, realm=None, switch_users=False):
-    if not image.is_file() or not 1024 < port < 65520:
-        raise ValueError('Supply a verified Ubuntu ARM64 image and spare high ports.')
+def guest_config(root, port, realm=None, switch_users=False):
+    if not 1024 < port < 65520:
+        raise ValueError('Supply spare high ports.')
     root.mkdir(mode=0o700)
-    seed = root / 'seed'
-    seed.mkdir()
     public = generate_key(root, 'identity')
     second = generate_key(root, 'second')
     host = generate_key(root, 'host')
@@ -61,11 +59,20 @@ def prepare(root, image, port, realm=None, switch_users=False):
     config = dict(users=users, ssh_pwauth=True, ssh_keys=dict(ed25519_private=(root/'host').read_text(),
                 ed25519_public=host), write_files=files, runcmd=startup,
                 ssh_genkeytypes=['ed25519'], ssh_publish_hostkeys={'enabled': False})
-    (seed/'user-data').write_text('#cloud-config\n' + json.dumps(config))
-    (seed/'meta-data').write_text('instance-id: tower-' + secrets.token_hex(5) + '\nlocal-hostname: tower-lab\n')
     (root/'port').write_text(str(port))
     (root/'known-local').write_text(f'[localhost]:{port} {host}\n')
     (root/'known_hosts').write_text(''.join(f'[127.0.0.1]:{p} {host}\n' for p in range(port,port+6)))
+    return config
+
+
+def prepare(root, image, port, realm=None, switch_users=False):
+    if not image.is_file():
+        raise ValueError('Supply a verified Ubuntu ARM64 image.')
+    config = guest_config(root, port, realm, switch_users)
+    seed = root / 'seed'
+    seed.mkdir()
+    (seed/'user-data').write_text('#cloud-config\n' + json.dumps(config))
+    (seed/'meta-data').write_text('instance-id: tower-' + secrets.token_hex(5) + '\nlocal-hostname: tower-lab\n')
     command('hdiutil','makehybrid','-iso','-joliet','-default-volume-name','cidata','-o',root/'seed.iso',seed)
     command(QEMU/'bin/qemu-img', 'create','-f','qcow2','-F','qcow2','-b',image,root/'run.qcow2','8G')
     shutil.copyfile(QEMU/'share/qemu/edk2-arm-vars.fd',root/'vars.fd')
