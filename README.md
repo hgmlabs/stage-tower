@@ -35,10 +35,14 @@ Stage Tower 0.1.2 requires an Apple Silicon Mac running macOS 13 or later. The a
 
 <h2 align="center">Check for app updates</h2>
 
-Stage Tower checks [public GitHub releases](https://github.com/hgmlabs/stage-tower/releases) only on request. You can check for updates without a GitHub account or GitHub CLI. Keep the app in a folder you can write to.
+The installed version appears at the bottom of the sidebar. In version 0.1.2, select **Updates** to check for a newer release.
+
+Builds from `trunk` check [public GitHub releases](https://github.com/hgmlabs/stage-tower/releases) at startup and every 30 minutes. The **Updates** label and download icon appear when a newer version is available. You can also select the version number to check manually.
+
+You can check for updates without a GitHub account or GitHub CLI. Keep the app in a folder you can write to.
 
 1. Finish any deployment. Close the terminal and disconnect from SSH.
-2. Select **Updates** at the bottom of the sidebar. Check the installed version and the new version.
+2. Select **Updates**. Check the installed version and the new version.
 3. Select **Later** to keep using the current app. Select **Install and restart** to update now.
 
 The app checks the release again. It verifies the signature and the signed version before replacing the app. If the download, signature or version check fails, the app keeps the current version. Settings and history stay in the application data directory. To recover from an interrupted installation, extract the verified zip of the same version.

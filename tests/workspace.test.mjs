@@ -18,11 +18,12 @@ async function waitFor(find) {
   assert.fail('Missing UI state '+String(find))
 }
 
-async function desktop(t,remote,{connect=true,servers=[server],projects=[project],onConnect,preferences}={}) {
+async function desktop(t,remote,{connect=true,servers=[server],projects=[project],onConnect,preferences,checkUpdate,interval}={}) {
   const dom=new JSDOM(html,{url:'https://test.invalid/',runScripts:'outside-only',pretendToBeVisual:true})
   t.after(()=>dom.window.close())
   const {window}=dom
   const doc=window.document
+  if(interval)window.setInterval=interval
   window.ResizeObserver=class {
     constructor(update){this.update=update}
     observe(){window.addEventListener('resize',this.update)}
@@ -31,6 +32,7 @@ async function desktop(t,remote,{connect=true,servers=[server],projects=[project
   window.HTMLDialogElement.prototype.showModal=function(){this.open=true}
   window.HTMLDialogElement.prototype.close=function(){this.open=false}
   window.__TAURI_INTERNALS__={transformCallback:()=>1,unregisterCallback:()=>{},invoke:async(command,args)=>{
+    if(command==='check_app_update')return checkUpdate ? checkUpdate() : null
     if(command==='list_servers')return {projects,servers:servers.map(item=>({projectId:project.id,tags:[],...item}))}
     if(command==='unresolved_runs')return []
     if(command==='connect')return onConnect?onConnect(args):'/home/lab'
@@ -1057,28 +1059,67 @@ test('DT-03: move a saved server, edit its tags, rename and remove the empty pro
   assert.deepEqual(saved,['edit_server','rename_project','remove_project'])
 })
 
-test('DT-01: update checks are manual and installation needs a second action while disconnected', async t=>{
+test('DT-01: silent startup and 30-minute checks show Updates only for a newer release',async t=>{
+  const installed=JSON.parse(readFileSync('package.json','utf8')).version
+  const interval=t.mock.fn()
+  const checkUpdate=t.mock.fn(()=>null)
+  const {button,click,doc}=await desktop(t,repository(path=>sample(path)),{connect:false,interval,checkUpdate})
+  const sidebar=()=>button('Check for updates')
+  await waitFor(()=>checkUpdate.mock.callCount()===1)
+  assert.equal(interval.mock.callCount(),1)
+  const [poll,period]=interval.mock.calls[0].arguments
+  assert.equal(period,30*60*1000)
+  assert.equal(sidebar().textContent,'v'+installed)
+  assert(!sidebar().querySelector('svg'))
+  assert(!doc.querySelector('dialog'))
+
+  await click('Connect Fixture')
+  checkUpdate.mock.mockImplementationOnce(()=>({version:'0.2.1',size:5242880,manifestHash:'a'.repeat(64)}))
+  poll()
+  await waitFor(()=>sidebar().querySelector('svg'))
+  assert.match(sidebar().textContent,/Updates/)
+  assert.equal(sidebar().querySelector('span').textContent,'v'+installed)
+  assert(sidebar().disabled)
+  assert(!doc.querySelector('dialog'))
+  await click('Disconnect')
+  poll()
+  await waitFor(()=>!sidebar().querySelector('svg'))
+  assert.equal(sidebar().textContent,'v'+installed)
+  assert(!doc.querySelector('dialog'))
+  assert.equal(checkUpdate.mock.callCount(),3)
+  assert.equal(interval.mock.callCount(),1)
+})
+
+test('DT-01: a manual check shares the startup request and installation needs confirmation', async t=>{
   const offer={version:'0.2.1',size:5242880,manifestHash:'a'.repeat(64)}
   const actions=[]
+  const startup=Promise.withResolvers()
+  const checkUpdate=()=>{
+    actions.push('check_app_update')
+    return startup.promise
+  }
   const {click,button,doc}=await desktop(t,async (command,args)=>{
     actions.push(command)
-    if(command==='check_app_update')return offer
     if(command==='install_app_update') {
       assert.deepEqual(JSON.parse(JSON.stringify(args.offer)),offer)
       throw 'The signature or version is invalid.'
     }
     if(command==='browse')return {path:'/home/lab',entries:[]}
     throw Error(command)
-  },{connect:false})
+  },{connect:false,checkUpdate})
   await waitFor(()=>button('Connect Fixture'))
-  assert.equal(actions.length,0)
+  assert.deepEqual(actions,['check_app_update'])
   const installed=JSON.parse(readFileSync('package.json','utf8')).version
   assert(button('Check for updates').textContent.includes('v'+installed))
   await click('Check for updates')
   const dialog=()=>doc.querySelector('dialog[aria-label="Stage Tower updates"]')
+  assert.match(dialog().textContent,/Checking GitHub/)
+  startup.resolve(offer)
+  await waitFor(()=>button('Install and restart'))
   assert.match(dialog().textContent,/0\.2\.1.*5\.0 MB/)
   await click('Later')
   assert(!dialog())
+  assert(button('Check for updates').querySelector('svg'))
   assert.deepEqual(actions,['check_app_update'])
   await click('Check for updates')
   await click('Install and restart')
@@ -1092,15 +1133,18 @@ test('DT-01: update checks are manual and installation needs a second action whi
   assert(!button('Check for updates').disabled)
 })
 
-test('DT-01: failed update check can retry and a current version has no install button',async t=>{
+test('DT-01: startup failure is silent and manual checks can retry',async t=>{
   let complete
   let attempts=0
-  const {click,button,doc}=await desktop(t, async command=>{
-    assert.equal(command,'check_app_update')
+  const checkUpdate=async ()=>{
     attempts++
-    if(attempts===1)throw 'Check your network connection.'
+    if(attempts<=2)throw 'Check your network connection.'
     return new Promise(resolve=>{complete=resolve})
-  },{connect:false})
+  }
+  const {click,button,doc}=await desktop(t,async()=>assert.fail('Unexpected request'),{connect:false,checkUpdate})
+  await waitFor(()=>attempts===1 && button('Connect Fixture'))
+  assert(!doc.querySelector('dialog'))
+  assert(!button('Check for updates').querySelector('svg'))
   await click('Check for updates')
   assert.match(doc.querySelector('dialog [role=alert]').textContent,/network connection/)
   await click('Try again')
@@ -1111,7 +1155,7 @@ test('DT-01: failed update check can retry and a current version has no install 
   assert.match(doc.querySelector('dialog [role=status]').textContent,/No newer release/)
   assert(!button('Install and restart'))
   await click('Done')
-  assert.equal(attempts,2)
+  assert.equal(attempts,3)
 })
 
 test('DT-01: project and SSH select fields match text inputs and keep the native menu',async t=>{

@@ -37,9 +37,10 @@ nav button { width: 100%; justify-content: start; padding: 10px 14px; gap: 11px;
 nav button:hover:enabled { background: #223354; color: white }
 nav [aria-current=page] { background: #2a416d; color: #fff }
 .app-updates {
-  margin-top: auto; margin-bottom: -18px; padding: 10px 12px; justify-content: start; gap: 9px;
+  margin-top: auto; margin-bottom: -18px; padding: 10px 12px; min-height: 40px; justify-content: start; gap: 9px;
   border: 0; box-shadow: none; background: transparent; color: #c4d1e8; font-weight: 500;
 }
+.app-updates.version-only { align-self: flex-end }
 .app-updates span { margin-left: auto; font-variant-numeric: tabular-nums; color: #a6b8d5; font-size: 12px }
 .app-updates:hover:enabled { color: white; background: #223354 }
 .update-current { display: flex; gap: 8px; align-items: center; color: #167958 }
