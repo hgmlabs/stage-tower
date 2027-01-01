@@ -63,7 +63,10 @@ export function FolderPicker({home,attempt,choose}: {home:string;attempt:string;
         const hint=repository && repositoryHints[repository]
         return <button key={name} title={hint ?? undefined} aria-label={hint ? name+', '+hint : name}
           onClick={()=>void load((path==='/'?'':path)+'/'+name)}>
-          <Folder/><span className="folder-name grow">{name}{hint && <GitBranch aria-hidden="true"/>}</span><ChevronRight/>
+          <Folder strokeWidth={1} nonScalingStroke aria-hidden="true">
+            {hint && <GitBranch x={5} y={6} size={14} strokeWidth={3}/>}
+          </Folder>
+          <span className="folder-name grow">{name}</span><ChevronRight/>
         </button>
       })}
     </div>

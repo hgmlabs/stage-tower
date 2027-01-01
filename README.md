@@ -107,7 +107,7 @@ Inspection reads committed files. It leaves local edits and deployment choices i
 
 ## Review and run
 
-1. Browse the remote home folder. A branch icon beside a folder name marks a Git repository. Hover over the row to see whether it is a working folder or a bare repository. Choose a working folder for deployment. You can also enter an absolute path and choose **Go**.
+1. Browse the remote home folder. A branch symbol inside the folder icon marks a Git repository. Hover over the row to see whether it is a working folder or a bare repository. Choose a working folder for deployment. You can also enter an absolute path and choose **Go**.
 2. Click **Select folder**. If you selected a subfolder, check the proposed root before accepting it.
 3. The app fetches and prunes origin branches immediately. Compare **Server local** and **Remote · origin**. A failed fetch disables deployment.
 4. Check **Remote base**. The app suggests the remote default when it is main, master or trunk. A manual choice is saved per server, working user and path. Choose **Use default** to clear it. If no suggestion is valid, choose a listed primary branch.

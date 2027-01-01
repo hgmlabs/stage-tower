@@ -10,10 +10,10 @@ code { font: 12.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; overflow-wra
 .folder-list button { width: 100%; border: none; border-radius: 0; padding: 11px 8px; gap: 12px; box-shadow: none; text-align: left; white-space: normal; font-weight: 450 }
 .folder-list button + button { border-top: 1px solid #edf1f7 }
 .folder-list button:focus-visible { outline-offset: -3px }
-.folder-list button > svg:first-child { color: var(--blue); fill: #dce8ff; width: 19px; height: 19px }
+.folder-list .lucide-folder { color: var(--blue); fill: #dce8ff; width: 22px; height: 22px }
+.folder-list .lucide-git-branch { width: 14px; height: 14px; color: #183f91 }
 .folder-list button > svg:last-child { color: #8794a7 }
 .folder-name { min-width: 0; overflow-wrap: anywhere }
-.folder-name svg { width: 15px; height: 15px; margin-inline-start: 6px; vertical-align: -2px; color: var(--blue) }
 .loading { justify-content: center; gap: 10px; padding: 22px; font-size: 13px }
 .loading svg { width: 16px; animation: rotate 1s linear infinite }
 @keyframes rotate {to {transform: rotate(360deg)}}

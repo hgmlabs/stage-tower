@@ -104,10 +104,15 @@ test('T02: failed paths stay in the picker and subfolders require root confirmat
     throw 'Unexpected operation'
   })
   const checkout=await waitFor(()=>button('Shop A'))
-  assert(checkout.querySelector('.folder-name svg'))
+  for(const row of [checkout,button('origin.git'),button('denied')]){
+    const folder=row.querySelector('svg.lucide-folder')
+    assert.equal(folder.getAttribute('stroke-width'),'1')
+    assert.equal(folder.querySelector('path').getAttribute('vector-effect'),'non-scaling-stroke')
+    assert.equal(folder.querySelector('.lucide-git-branch')?.getAttribute('width'),row.title?'14':undefined)
+    assert(!row.querySelector('.folder-name svg'))
+  }
   assert.equal(checkout.getAttribute('aria-label'),'Shop A, Git working folder')
   assert.equal(button('origin.git').title,'Bare Git repository')
-  assert(!button('denied').querySelector('.folder-name svg'))
   await click('denied')
   assert.match(doc.body.textContent,/Permission denied/)
   await click('Select folder')
