@@ -35,7 +35,7 @@ jobs:
           app="src-tauri/target/release/bundle/macos/Stage Tower.app"
           codesign --force --sign - --timestamp=none "$app"
           codesign --verify --deep --strict "$app"
-      - name: Sign versioned update and create checksums
+      - name: Build the DMG, sign the update and create checksums
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: node scripts/release.mjs --package "src-tauri/target/release/bundle/macos/Stage Tower.app" "$RUNNER_TEMP/release"
@@ -80,5 +80,5 @@ jobs:
           name="Stage-Tower-$version-macos-arm64"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Stage Tower $version" \
-            --notes "Download $name.zip for Apple Silicon (macOS 13 or later). The app has an ad hoc signature and is not notarized by Apple. Use Updates in the sidebar to check for signed updates. See the [operator guide](https://github.com/hgmlabs/stage-tower/blob/$GITHUB_REF_NAME/README.md) for setup and limitations." \
-            "$name.zip" "$name.app.tar.gz" "$name.app.tar.gz.sig" latest.json SHA256SUMS
+            --notes "Open $name.dmg on an Apple Silicon Mac running macOS 13 or later. Drag Stage Tower into Applications, then eject the disk image. You can also download $name.zip. The app has an ad hoc signature and is not notarized by Apple. Use Updates in the sidebar to check for signed updates. See the [operator guide](https://github.com/hgmlabs/stage-tower/blob/$GITHUB_REF_NAME/README.md) for setup and limitations." \
+            "$name.dmg" "$name.zip" "$name.app.tar.gz" "$name.app.tar.gz.sig" latest.json SHA256SUMS
