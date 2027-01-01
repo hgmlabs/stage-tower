@@ -42,6 +42,27 @@ def folder(value):
         raise Failure('Server folder is missing or inaccessible.') from error
 
 
+def repository_kind(path):
+    """Read only Git layout markers. Selection still validates the root with Git."""
+    try:
+        marker = path / '.git'
+        if marker.is_file():  # Linked worktree or submodule.
+            with marker.open('rb') as gitfile:
+                line = gitfile.readline(4097)
+            location = line[8:].rstrip(b'\r\n')
+            if len(line) > 4096 or not line.startswith(b'gitdir: ') or not location:
+                return None
+            marker = path / os.fsdecode(location)
+        if (marker / 'HEAD').is_file() and ((marker / 'objects').is_dir() or (marker / 'commondir').is_file()):
+            return 'checkout'
+        if (path / 'HEAD').is_file() and (path / 'objects').is_dir() and (path / 'refs').is_dir():
+            return 'bare'
+    except (OSError, ValueError):
+        # A missing or inaccessible marker must not hide a navigable folder.
+        return None
+    return None
+
+
 def browse(value):
     root = folder(value)
     entries = []
@@ -49,11 +70,12 @@ def browse(value):
         for entry in scan:
             try:
                 if entry.is_dir() and entry.name != '.git':
-                    entries.append(safe_text(entry.name, 'folder name'))
+                    entries.append(dict(name=safe_text(entry.name, 'folder name'),
+                                        repository=repository_kind(Path(entry.path))))
             except (FileNotFoundError, PermissionError):
                 continue
             require(len(entries) <= 10000, 'Too many folders. Choose a narrower path.')
-    return dict(path=str(root), entries=sorted(entries, key=lambda item: (item.casefold(), item)))
+    return dict(path=str(root), entries=sorted(entries, key=lambda item: (item['name'].casefold(), item['name'])))
 
 
 def git_environment():

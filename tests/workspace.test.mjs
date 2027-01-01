@@ -92,7 +92,9 @@ test('T02: failed paths stay in the picker and subfolders require root confirmat
   const {doc,click,button}=await desktop(t,async(command,{path})=>{
     if(command==='browse'){
       if(path.endsWith('/denied'))throw 'Permission denied'
-      return {path,entries:path==='/home/lab'?['Shop A','denied']:['src']}
+      return {path,entries:path==='/home/lab'?[
+        {name:'Shop A',repository:'checkout'},{name:'origin.git',repository:'bare'},{name:'denied',repository:null}
+      ]:[{name:'src',repository:null}]}
     }
     if(command==='resolve_folder') {
       if(path==='/home/lab')throw 'Not a checkout'
@@ -101,6 +103,11 @@ test('T02: failed paths stay in the picker and subfolders require root confirmat
     if(command==='branches')return {branches:[],root:'/home/lab/Shop A'}
     throw 'Unexpected operation'
   })
+  const checkout=await waitFor(()=>button('Shop A'))
+  assert(checkout.querySelector('.folder-name svg'))
+  assert.equal(checkout.getAttribute('aria-label'),'Shop A, Git working folder')
+  assert.equal(button('origin.git').title,'Bare Git repository')
+  assert(!button('denied').querySelector('.folder-name svg'))
   await click('denied')
   assert.match(doc.body.textContent,/Permission denied/)
   await click('Select folder')
@@ -128,7 +135,8 @@ function sample(root,names=['main','master','trunk','feature/cart','fix/tax','fi
 
 function repository(list) {
   return async (command,{path})=>{
-    if(command==='browse')return {path,entries:path==='/home/lab'?['Shop A','Shop B']:[]}
+    if(command==='browse')return {path,entries:path==='/home/lab'?
+      ['Shop A','Shop B'].map(name=>({name,repository:'checkout'})):[]}
     if(command==='resolve_folder')return {selected:path,root:path}
     if(command==='branches')return list(path)
     if(command==='inspect_branch')return {kind:'commits',items:[],more:false}

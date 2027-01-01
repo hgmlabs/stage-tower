@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, ChevronRight, Folder, House, LoaderCircle } from 'lucide-react'
+import { ArrowUp, ChevronRight, Folder, GitBranch, House, LoaderCircle } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { Modal } from './servers'
 
-type Listing = {path:string;entries:string[]}
+type FolderEntry = {name:string;repository:'checkout'|'bare'|null}
+type Listing = {path:string;entries:FolderEntry[]}
+const repositoryHints = {checkout:'Git working folder',bare:'Bare Git repository'}
 type Selection = {selected:string;root:string}
 
 export function FolderPicker({home,attempt,choose}: {home:string;attempt:string;choose:(path:string)=>void}) {
@@ -57,9 +59,13 @@ export function FolderPicker({home,attempt,choose}: {home:string;attempt:string;
     <div className="folder-list" aria-busy={busy}>
       {busy && <p className="loading" role="status"><LoaderCircle/>Reading server folder…</p>}
       {!busy && listing?.entries.length===0 && <p className="loading">No subfolders</p>}
-      {!busy && listing?.entries.map(name=><button key={name} onClick={()=>void load((path==='/'?'':path)+'/'+name)}>
-        <Folder/><span className="grow">{name}</span><ChevronRight/>
-      </button>)}
+      {!busy && listing?.entries.map(({name,repository})=>{
+        const hint=repository && repositoryHints[repository]
+        return <button key={name} title={hint ?? undefined} aria-label={hint ? name+', '+hint : name}
+          onClick={()=>void load((path==='/'?'':path)+'/'+name)}>
+          <Folder/><span className="folder-name grow">{name}{hint && <GitBranch aria-hidden="true"/>}</span><ChevronRight/>
+        </button>
+      })}
     </div>
     <footer className="spread">
       <code className="grow">{path}</code>

@@ -71,7 +71,7 @@ For aliases, open **SSH alias and jump hosts**. Enter an exact alias and choose 
 4. Confirm **Working as** and check the new home folder. Choose a repository. Folder access, Git, private backups, server status and scripts now use that account.
 5. To go back, choose **Switch user** and **Return to** your SSH username. You can also choose another permitted account.
 
-The SSH login stays open. Each new switch uses the original login's permissions. A successful switch clears the selected folder, branches, update script and approval. A denied or canceled switch keeps the current user. Wait for any deployment to finish before switching. Reconnecting starts with the saved SSH login.
+The SSH login stays open. Each new switch uses the original login's permissions. A successful switch opens the selected user's last workspace, if available, and clears the merge sources and approval. A denied or canceled switch keeps the current user. Wait for any deployment to finish before switching. Reconnecting starts with the saved SSH login.
 
 The server must already allow the login account to run the fixed Python worker as the chosen account via `/usr/bin/sudo` and `/usr/bin/python3`. This requires code execution rights as that user. Use a trusted deployment account with the required access. A policy limited to one maintenance script or a terminal-only login will not work. The app uses `sudo -H -u` without an interactive shell. It does not load shell startup files or modify sudo policy. The target account needs its own Git access and a writable home for run records.
 
@@ -97,7 +97,7 @@ Inspection reads committed files. It leaves local edits and deployment choices i
 
 ## Review and run
 
-1. Browse the remote home folder. You can also enter an absolute path and choose **Go**.
+1. Browse the remote home folder. A branch icon beside a folder name marks a Git repository. Hover over the row to see whether it is a working folder or a bare repository. Choose a working folder for deployment. You can also enter an absolute path and choose **Go**.
 2. Click **Select folder**. If you selected a subfolder, check the proposed root before accepting it.
 3. The app fetches and prunes origin branches immediately. Compare **Server local** and **Remote · origin**. A failed fetch disables deployment.
 4. Check **Remote base**. The app suggests the remote default when it is main, master or trunk. A manual choice is saved per server, working user and path. Choose **Use default** to clear it. If no suggestion is valid, choose a listed primary branch.

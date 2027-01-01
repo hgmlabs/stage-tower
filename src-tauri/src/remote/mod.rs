@@ -57,7 +57,20 @@ pub(crate) enum Request {
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Directory {
     pub(crate) path: String,
-    pub(crate) entries: Vec<String>,
+    pub(crate) entries: Vec<FolderEntry>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub(crate) struct FolderEntry {
+    pub name: String,
+    pub repository: Option<RepositoryKind>,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum RepositoryKind {
+    Checkout,
+    Bare,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

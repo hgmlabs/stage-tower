@@ -56,7 +56,9 @@ fn fresh() -> (Master, String) {
 #[test]
 #[ignore = "requires disposable SSH lab"]
 fn t02_remote_folders_and_errors() {
+    use crate::remote::RepositoryKind;
     let (master, root) = fresh();
+    fixture_step(&root, "git(a,'worktree','add','--detach',str(root/'Linked tree'))\n(root/'fake.git').mkdir()\n(root/'fake.git'/'.git').write_text('broken pointer')\nprint('true')");
     let browse =
         |path: &str| call::<Directory>(&master.socket(), Request::Browse { path: path.into() });
     let resolve =
@@ -64,10 +66,25 @@ fn t02_remote_folders_and_errors() {
     assert!(browse(&master.home)
         .unwrap()
         .entries
-        .contains(&root.replace("/home/lab/", "")));
+        .iter()
+        .any(|entry| entry.name == root.trim_start_matches("/home/lab/")));
     let listing = browse(&root).unwrap();
     assert_eq!(listing.path, root);
-    assert!(listing.entries.contains(&"Shop A".to_string()));
+    let kind = |name: &str| {
+        listing
+            .entries
+            .iter()
+            .find(|entry| entry.name == name)
+            .unwrap()
+            .repository
+            .as_ref()
+    };
+    assert_eq!(kind("Shop A"), Some(&RepositoryKind::Checkout));
+    assert_eq!(kind("Linked tree"), Some(&RepositoryKind::Checkout));
+    assert_eq!(kind("A.git"), Some(&RepositoryKind::Bare));
+    assert_eq!(kind("fake.git"), None);
+    assert_eq!(kind("not a repository"), None);
+    assert_eq!(kind("unreadable"), None);
     assert!(browse(&format!("{root}/unreadable"))
         .unwrap_err()
         .contains("Permission denied"));
@@ -76,6 +93,11 @@ fn t02_remote_folders_and_errors() {
         .contains("Git working folder"));
     assert!(resolve("relative").is_err());
     let repo = format!("{root}/Shop A");
+    let children = browse(&repo).unwrap().entries;
+    assert!(children
+        .iter()
+        .any(|entry| entry.name == "src" && entry.repository.is_none()));
+    assert!(!children.iter().any(|entry| entry.name == ".git"));
     let child = resolve(&format!("{repo}/src")).unwrap();
     assert_eq!(child.root, repo);
     assert_ne!(child.root, child.selected);
