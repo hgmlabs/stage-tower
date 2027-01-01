@@ -24,6 +24,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+trap 'printf "Apple signing failed at sign-macos.sh line %s.\n" "$LINENO" >&2' ERR
 
 printf '%s' "$APPLE_CERTIFICATE_BASE64" | /usr/bin/base64 -D > "$work/identity.p12"
 printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "$work/notary.p8"
@@ -36,15 +37,19 @@ keychain_password=$(/usr/bin/openssl rand -hex 32)
 /usr/bin/security create-keychain -p "$keychain_password" "$keychain"
 /usr/bin/security set-keychain-settings -lut 7200 "$keychain"
 /usr/bin/security unlock-keychain -p "$keychain_password" "$keychain"
-/usr/bin/security import "$work/identity.p12" -f pkcs12 -k "$keychain" -P "$password" -T /usr/bin/codesign
-/usr/bin/security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
-unset password keychain_password
-umask 022
+if ! /usr/bin/security import "$work/identity.p12" -f pkcs12 -k "$keychain" -P "$password" -T /usr/bin/codesign; then
+  echo 'Could not import the P12. Check the Base64 export and its export password.' >&2
+  exit 1
+fi
+unset password
 identity=$(/usr/bin/security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application: / {print $2}')
 if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
   echo 'Supply one valid Developer ID Application identity and its private key in the P12.' >&2
   exit 1
 fi
+/usr/bin/security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+unset keychain_password
+umask 022
 
 notarize() {
   local submission=$1 target=$2 receipt="$work/receipt.json"
