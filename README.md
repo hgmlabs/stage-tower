@@ -1,6 +1,10 @@
 [![Stage Tower — Test your branches together.](https://hgm.com.tr/stage-tower/assets/social/en.png?v=8c17b1db)](https://hgm.com.tr/stage-tower/)
 
-[Stage Tower website](https://hgm.com.tr/stage-tower/) · [Türkçe](https://hgm.com.tr/stage-tower/tr/) · [Download for Mac](#open-the-app)
+<p align="center">
+  <a href="https://hgm.com.tr/stage-tower/">Stage Tower website</a> ·
+  <a href="https://hgm.com.tr/stage-tower/tr/">Türkçe</a> ·
+  <a href="#open-the-app">Download for Mac</a>
+</p>
 
 Stage Tower is a macOS app for deploying selected Git branches to a staging or test server over SSH. Choose a base branch, set the merge order and review the changes before running your update script.
 
