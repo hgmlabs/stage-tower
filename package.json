@@ -1,6 +1,6 @@
 {
   "name": "stage-tower",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Review and deploy selected Git branches over SSH",
   "private": true,
   "license": "MIT",

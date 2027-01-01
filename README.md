@@ -24,7 +24,7 @@
 
 <h2 align="center">Open the app</h2>
 
-Download the [Apple Silicon zip](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.0/Stage-Tower-0.1.0-macos-arm64.zip). Compare its SHA-256 checksum with `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.0). Extract the archive and open **Stage Tower.app**. The bundle contains the interface. It needs no development server.
+Download the [Apple Silicon zip](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.1/Stage-Tower-0.1.1-macos-arm64.zip). Compare its SHA-256 checksum with `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.1). Extract the archive and open **Stage Tower.app**. The bundle contains the interface. It needs no development server.
 
 This is an ad hoc signed test build for macOS 13 or later. The package test used macOS 27.3 on arm64. Public signing, notarization, Intel and older macOS versions have no acceptance result. If system policy prevents opening the package, use the local build instructions or ask the Mac administrator.
 
