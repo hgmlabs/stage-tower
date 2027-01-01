@@ -10,8 +10,10 @@ code { font: 12.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; overflow-wra
 .folder-list button { width: 100%; border: none; border-radius: 0; padding: 11px 8px; gap: 12px; box-shadow: none; text-align: left; white-space: normal; font-weight: 450 }
 .folder-list button + button { border-top: 1px solid #edf1f7 }
 .folder-list button:focus-visible { outline-offset: -3px }
-.folder-list .lucide-folder { color: var(--blue); fill: #dce8ff; width: 22px; height: 22px }
-.folder-list .lucide-git-branch { width: 14px; height: 14px; color: #183f91 }
+.folder-list .folder-icon { color: var(--blue); width: 22px; height: 22px }
+.folder-list .lucide-folder { fill: #dce8ff }
+/* FolderGit2 draws its branch with the first path and the two circles. */
+.folder-list .lucide-folder-git-2 :is(path:first-child, circle) { transform-origin: 16px 17px; transform: scale(.8) }
 .folder-list button > svg:last-child { color: #8794a7 }
 .folder-name { min-width: 0; overflow-wrap: anywhere }
 .loading { justify-content: center; gap: 10px; padding: 22px; font-size: 13px }

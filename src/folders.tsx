@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, ChevronRight, Folder, GitBranch, House, LoaderCircle } from 'lucide-react'
+import { ArrowUp, ChevronRight, Folder, FolderGit2, House, LoaderCircle } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { Modal } from './servers'
 
@@ -61,11 +61,10 @@ export function FolderPicker({home,attempt,choose}: {home:string;attempt:string;
       {!busy && listing?.entries.length===0 && <p className="loading">No subfolders</p>}
       {!busy && listing?.entries.map(({name,repository})=>{
         const hint=repository && repositoryHints[repository]
+        const FolderIcon=repository ? FolderGit2 : Folder
         return <button key={name} title={hint ?? undefined} aria-label={hint ? name+', '+hint : name}
           onClick={()=>void load((path==='/'?'':path)+'/'+name)}>
-          <Folder strokeWidth={1} nonScalingStroke aria-hidden="true">
-            {hint && <GitBranch x={5} y={6} size={14} strokeWidth={3}/>}
-          </Folder>
+          <FolderIcon className="folder-icon" strokeWidth={1} nonScalingStroke aria-hidden="true"/>
           <span className="folder-name grow">{name}</span><ChevronRight/>
         </button>
       })}

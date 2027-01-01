@@ -105,10 +105,11 @@ test('T02: failed paths stay in the picker and subfolders require root confirmat
   })
   const checkout=await waitFor(()=>button('Shop A'))
   for(const row of [checkout,button('origin.git'),button('denied')]){
-    const folder=row.querySelector('svg.lucide-folder')
+    const folder=row.querySelector('svg.folder-icon')
     assert.equal(folder.getAttribute('stroke-width'),'1')
     assert.equal(folder.querySelector('path').getAttribute('vector-effect'),'non-scaling-stroke')
-    assert.equal(folder.querySelector('.lucide-git-branch')?.getAttribute('width'),row.title?'14':undefined)
+    assert(folder.classList.contains(row.title?'lucide-folder-git-2':'lucide-folder'))
+    assert(!folder.querySelector('svg'))
     assert(!row.querySelector('.folder-name svg'))
   }
   assert.equal(checkout.getAttribute('aria-label'),'Shop A, Git working folder')
