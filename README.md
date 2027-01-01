@@ -22,7 +22,7 @@
   <a href="tests/lab/README.md">Disposable test setup</a>
 </p>
 
-## Open the app
+<h2 align="center">Open the app</h2>
 
 Download the [Apple Silicon zip](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.0/Stage-Tower-0.1.0-macos-arm64.zip). Compare its SHA-256 checksum with `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.0). Extract the archive and open **Stage Tower.app**. The bundle contains the interface. It needs no development server.
 
@@ -30,7 +30,7 @@ This is an ad hoc signed test build for macOS 13 or later. The package test used
 
 **Use a dedicated test checkout first.** The app updates files in place. A reader can see intermediate changes. A reset can discard edits and remove commits from the local target. The app cannot restore discarded edits or undo script effects.
 
-## Check for app updates
+<h2 align="center">Check for app updates</h2>
 
 Stage Tower checks [public GitHub releases](https://github.com/hgmlabs/stage-tower/releases) only on request. You can check for updates without a GitHub account or GitHub CLI. Keep the app in a folder you can write to.
 
@@ -40,7 +40,7 @@ Stage Tower checks [public GitHub releases](https://github.com/hgmlabs/stage-tow
 
 The app checks the release again. It verifies the signature and the signed version before replacing the app. If the download, signature or version check fails, the app keeps the current version. Settings and history stay in the application data directory. To recover from an interrupted installation, extract the verified zip of the same version.
 
-## Prepare the server
+<h2 align="center">Prepare the server</h2>
 
 - Use a trusted Linux host with an SSH account that can run fixed, noninteractive operations. The test host used Ubuntu 24.04, Git 2.43 and Python 3.12.3. Provide `git` and `python3` (3.10 or later) on its noninteractive PATH. Avoid shell startup output. The app sends the worker for each request. It installs no server daemon.
 - Use a complete, writable Git clone with an initial commit and an `origin` remote. Configure the account's Git author name and email. Use a trusted Git configuration, repository and scripts. Do not let other processes change the checkout or its Git directory during a run.
@@ -49,7 +49,7 @@ The app checks the release again. It verifies the signature and the signed versi
 - Keep the server account's private `~/.local/state/deploy-tower` directory outside the checkout. The account must own it. Do not use symlinks for its ancestors under the home directory. Allow a directory lock on the shared Git directory. The private folder and ordinary untracked files must share a filesystem.
 - Choose one trusted, readable executable by its absolute server path. Prefer a script outside the checkout, such as `/opt/ops/update-shop`. It runs from the selected root without arguments, terminal input or interactive privilege prompts. It must preserve the active branch, refs, index and Git status. Include a service check if your workflow needs one.
 
-## Save and test SSH connections
+<h2 align="center">Save and test SSH connections</h2>
 
 Stage Tower opens on **Servers**. It uses native authentication dialogs, an optional terminal and a separate deployment progress view.
 
@@ -87,7 +87,7 @@ Use the project filter and search box together. Select one or more tags to show 
 
 For aliases, open **SSH alias and jump hosts**. Enter an exact alias and choose **Import from file…**. Use a self-contained Host block with User. Supported fields include HostName, Port, one IdentityFile and ProxyJump. With IdentityFile, use IdentitiesOnly yes if you specify the policy. The importer rejects command directives in the chosen block, Match and Include. Check the imported account and port before saving. Save each jump as a direct profile first. Arrange at most eight distinct hops in connection order. Each hop has its own login and trust check.
 
-## Switch the server user
+<h2 align="center">Switch the server user</h2>
 
 1. Connect to the server. Choose **Switch user** next to Disconnect.
 2. Enter the account name, for example `deploy` or `www-data`. Enter only the name.
@@ -99,7 +99,7 @@ The SSH login stays open. Each new switch uses the original login's permissions.
 
 The server must already allow the login account to run the fixed Python worker as the chosen account via `/usr/bin/sudo` and `/usr/bin/python3`. This requires code execution rights as that user. Use a trusted deployment account with the required access. A policy limited to one maintenance script or a terminal-only login will not work. The app uses `sudo -H -u` without an interactive shell. It does not load shell startup files or modify sudo policy. The target account needs its own Git access and a writable home for run records.
 
-## Use the server terminal
+<h2 align="center">Use the server terminal</h2>
 
 Choose **Open terminal** after connecting. The shell starts as the current server user in the selected repository or the user’s home directory.
 
@@ -109,7 +109,7 @@ Choose **Open terminal** after connecting. The shell starts as the current serve
 
 Opening a terminal cancels any previous deployment approval. Close it before switching users, reviewing or deploying changes, or recording a manual inspection. Stage Tower keeps the existing application identifier, Keychain service and server state paths so upgrades reuse saved connections and run history.
 
-## Inspect a branch
+<h2 align="center">Inspect a branch</h2>
 
 Select a folder to fetch its branches. Click a branch name under **Remote sources** or **Merge order** to list commits. In **Branches**, select a name or an ID under **Server local** or **Remote · origin**. Use **Server local** and **Origin** above the list to switch between versions. Choosing the base, target or an added source also loads its commits.
 
@@ -123,7 +123,7 @@ Open a commit to see its full ID, author, date and changed files. Choose a file 
 
 Inspection reads committed files. It leaves local edits and deployment choices in place. If a branch moves, refresh and select it again. The app does not save diffs in deployment history. Treat displayed source as private. Binary files have no text preview. A commit with over 2,000 files or a patch over 256 KiB or 4,000 lines can exceed the display limits.
 
-## Review and run
+<h2 align="center">Review and run</h2>
 
 1. Browse the remote home folder. A branch symbol inside the folder icon marks a Git repository. Hover over the row to see whether it is a working folder or a bare repository. Choose a working folder for deployment. You can also enter an absolute path and choose **Go**.
 2. Click **Select folder**. If you selected a subfolder, check the proposed root before accepting it.
@@ -145,7 +145,7 @@ The app resets or creates local `staging` at the reviewed commit from `origin/ma
 
 Each new run starts at the reviewed base. If you omit a previously selected source, its unique changes can disappear. No automatic replay occurs.
 
-## Recover a run
+<h2 align="center">Recover a run</h2>
 
 | Condition | Operator action |
 |---|---|
@@ -157,7 +157,7 @@ Each new run starts at the reviewed base. If you omit a previously selected sour
 | Script changed Git state | Compare the recorded merged tip and final position. Inspect the index, branches and working files. Correct the script before a new review. |
 | Unknown outcome | Follow the run ID procedure below. Do not start the script manually or repeat the deployment. |
 
-### Check an unknown outcome
+<h3 align="center">Check an unknown outcome</h3>
 
 1. Reconnect with the same saved profile, account, endpoint and route. If History shows a sudo user, switch to that user. Keep this profile until you resolve the run.
 2. Open **History**. Expand the original run ID. Choose **Check server status**.
@@ -170,7 +170,7 @@ Server records live in `~/.local/state/deploy-tower/runs/<run-id>/status.json`. 
 
 The Mac stores profiles, trust pins, base choices and run summaries under `~/Library/Application Support/com.hgmlabs.deploy-tower` by default. Preserve run records during recovery. The app retains no raw script output in history. It displays recognized status words from at most 16 KiB or 64 lines of script output. The view retains the latest 100 events. Git commands time out after 45 seconds. The script limit is 15 minutes. A deployment request has a 20-minute desktop deadline. Loss of the final reply requires a run ID check.
 
-## Build and verify
+<h2 align="center">Build and verify</h2>
 
 Use macOS with Apple developer tools, system OpenSSH, Node.js and Rust. The tested build used Node 26.15.1, npm 11.21.3 and Rust 1.100.1. The Rust manifest declares a minimum of 1.90. From the project directory, run the following commands.
 
