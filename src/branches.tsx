@@ -3,7 +3,7 @@ import { RunPanel, useRun } from './run'
 import { Selection } from './selection'
 import type { Focus, Inspect } from './commits'
 import type { Review } from './review'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { FolderGit2, RefreshCw, LoaderCircle } from 'lucide-react'
 
@@ -46,7 +46,7 @@ export function RepositoryView({root,session,change,onRunning,terminalRevision}:
   const {attempt}=session
   const execution=useRun(attempt)
   const running=!!execution.run && !execution.run.record && !execution.run.error
-  useEffect(()=>{onRunning(running)},[running,onRunning])
+  useLayoutEffect(()=>{onRunning(running)},[running,onRunning])
   const [snapshot,setSnapshot] = useState<{listing:Listing; checked:number; key:number}>()
   const listing=snapshot?.checked===terminalRevision ? snapshot.listing : undefined
   const [revision,setRevision]=useState(0)

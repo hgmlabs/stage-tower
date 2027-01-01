@@ -365,8 +365,17 @@ test('T13: read-only channel excludes stale and duplicate events and keeps the U
     await signal
     return receipt(request)
   })
+  let lockedAtFirstLog
+  const observer=new doc.defaultView.MutationObserver(()=>{
+    if(!doc.querySelector('[role=log]'))return
+    lockedAtFirstLog=button('Switch user').disabled && button('Open terminal').disabled
+    observer.disconnect()
+  })
+  observer.observe(doc.body,{childList:true,subtree:true})
+  t.after(()=>observer.disconnect())
   await click('Reset and deploy')
   const log=await waitFor(()=>doc.querySelector('[role=log]'))
+  assert.equal(lockedAtFirstLog,true)
   assert.equal(log.children.length,100)
   assert(!log.querySelector('i,input,textarea,button,[contenteditable]'))
   assert.match(log.textContent,/<i>text only<\/i>/)
@@ -378,6 +387,7 @@ test('T13: read-only channel excludes stale and duplicate events and keeps the U
   await waitFor(()=>button('Refresh branches'))
   assert.match(doc.body.textContent,/Deployment complete/)
   await waitFor(()=>!button('Switch user').disabled)
+  assert(!button('Open terminal').disabled)
 })
 
 test('T13: a valid unusual source name remains literal branch text',async t=>{
