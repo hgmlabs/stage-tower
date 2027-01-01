@@ -17,12 +17,12 @@ const short=(value?:string|null)=>value?.slice(0,10)??'—'
 
 export function Selection({listing,session,start,inspect,focus,dismiss}:SelectionProps) {
   const {attempt}=session
-  const [script,setScript]=useState('')
+  const [script,setScript]=useState(listing.defaults?.script??'')
   const {branches,root,primary}=listing
   const [saved,setSaved]=useState(listing.saved??null)
   const [saving,setSaving]=useState(false)
   const [error,setError]=useState('')
-  const [target,setTarget]=useState('')
+  const [target,setTarget]=useState(()=>branches.find(item=>item.name===listing.defaults?.target)?.name??'')
   const [sources,setSources]=useState<Branch[]>([])
   const [search,setSearch]=useState('')
   const bases=branches.filter(item=>item.remote && primaryNames.includes(item.name))
@@ -44,7 +44,16 @@ export function Selection({listing,session,start,inspect,focus,dismiss}:Selectio
     } catch(reason) {setError(String(reason))}
     finally {setSaving(false)}
   }
+  function remember(choice:{target:string}|{script:string}) {
+    void invoke('remember_choice',{attempt,path:root,choice})
+      .catch(reason=>setError('Could not save the workspace preference. '+String(reason)))
+  }
+  function chooseScript(value:string) {
+    setScript(value)
+    remember({script:value.startsWith('/')?value:''})
+  }
   function chooseTarget(name:string) {
+    remember({target:name})
     setSources(items=>items.filter(item=>item.name!==name))
     setTarget(name)
     const branch=branches.find(item=>item.name===name)
@@ -103,7 +112,7 @@ export function Selection({listing,session,start,inspect,focus,dismiss}:Selectio
     {focus && <Commits attempt={attempt} root={root} focus={focus} inspect={inspect} close={dismiss}/>}
     <div className="script-row">
       <label>Update script on the server
-        <input aria-label="Update script" spellCheck={false} placeholder="/opt/scripts/update" value={script} onChange={event=>setScript(event.target.value)}/>
+        <input aria-label="Update script" spellCheck={false} placeholder="/opt/scripts/update" value={script} onChange={event=>chooseScript(event.target.value)}/>
       </label>
       <ReviewButton key={JSON.stringify(request)} selection={request} session={session} start={start}/>
     </div>

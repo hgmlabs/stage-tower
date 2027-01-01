@@ -28,6 +28,8 @@ pub struct Listing {
     pub primary: Option<String>,
     #[serde(default)]
     pub saved: Option<String>,
+    #[serde(skip_deserializing)]
+    pub defaults: super::workspace::RepositoryDefaults,
     pub branches: Vec<Branch>,
 }
 
@@ -46,6 +48,8 @@ pub async fn branches(
     }
     let id = sessions.server_id(attempt)?;
     listing.saved = preference(&storage, id, &path, sessions.target(attempt)?.user())?;
+    let endpoint = super::history::Endpoint::current(&storage, &sessions, attempt)?;
+    listing.defaults = super::workspace::repository_defaults(&storage, &endpoint, &path)?;
     sessions.draft(attempt, |draft| draft.select(revision, path))?;
     Ok(listing)
 }

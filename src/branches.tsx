@@ -8,7 +8,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { FolderGit2, RefreshCw, LoaderCircle } from 'lucide-react'
 
 export type Branch = {name:string;local:string|null;remote:string|null}
-export type Listing = {root:string;origin:string;head:string;current:string|null;primary:string|null;saved:string|null;branches:Branch[]}
+export type Listing = {root:string;origin:string;head:string;current:string|null;primary:string|null;saved:string|null;defaults:{target:string;script:string};branches:Branch[]}
 
 function BranchPanel({listing,session,start}:{listing:Listing;session:Connected;start:(review:Review)=>void}) {
   const [focus,setFocus]=useState<Focus>()
@@ -65,7 +65,7 @@ export function RepositoryView({root,session,change,onRunning,terminalRevision}:
       if (value.root!==root) throw new Error('The selected folder changed. Choose it again.')
       // Closing a shell must recheck the checkout. Keep the form only when
       // its references, origin and saved base are all still identical.
-      setSnapshot(old=>old && JSON.stringify(old.listing)===JSON.stringify(value)
+      setSnapshot(old=>old && JSON.stringify({...old.listing,defaults:value.defaults})===JSON.stringify(value)
         ? {...old,checked:terminalRevision}
         : {listing:value,checked:terminalRevision,key:terminalRevision})
     }).catch(reason=>{if (current) {setSnapshot(undefined); setError(String(reason))}})

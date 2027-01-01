@@ -41,7 +41,7 @@ Choose **Add project** and enter a name. The app groups older connections under 
 4. On the server row, choose the pulse icon for **Test connection**. Compare each new SHA-256 host fingerprint against a trusted administrator copy.
 5. Confirm only matching fingerprints. A changed key blocks the connection. Ask the administrator to verify a rotation before changing trust.
 6. Choose the blue plug icon for **Connect**. Each row shows Test connection, Connect, Edit and Remove in that order. Hover over an icon or focus it with the keyboard to see its label.
-7. **Disconnect** or returning to Servers ends the session. This clears the folder, branch choices and working user.
+7. **Disconnect** or returning to Servers ends the session. On reconnect, Stage Tower reopens the last selected folder for that SSH profile and working user, then fetches current branches. If the folder moved or you lost access, choose another folder.
 
 Use the project filter and search box together. Select one or more tags to show servers that match **all** selected tags. Choose **Clear filters** to restore the list. To move a server or change its tags, choose **Edit**. Moving a server keeps its saved credential.
 
@@ -101,7 +101,7 @@ Inspection reads committed files. It leaves local edits and deployment choices i
 2. Click **Select folder**. If you selected a subfolder, check the proposed root before accepting it.
 3. The app fetches and prunes origin branches immediately. Compare **Server local** and **Remote · origin**. A failed fetch disables deployment.
 4. Check **Remote base**. The app suggests the remote default when it is main, master or trunk. A manual choice is saved per server, working user and path. Choose **Use default** to clear it. If no suggestion is valid, choose a listed primary branch.
-5. Select **Local target**. A remote-only name creates a local branch. The base and target may have the same name.
+5. Select **Local target**. Stage Tower remembers the target and absolute update script path for each folder. A missing target requires another selection. Choose the merge sources again before each new review. A remote-only name creates a local branch. The base and target may have the same name.
 6. Choose **+** beside each remote source. Drag its six-dot handle in **Merge order**. The top branch merges first. For keyboard access, focus the handle and press Up, Down, Home or End. The target, base and duplicate names cannot be added.
 7. Enter the absolute path of the update script. Choose **Review changes**.
 8. Check the server, origin, folder, local edits, previous target tip, replacement commit, lost commits, ordered source IDs and script. Cancel if anything is unexpected. Cancel leaves working files and local heads unchanged. A refresh can update remote-tracking refs.

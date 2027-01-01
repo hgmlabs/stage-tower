@@ -18,7 +18,7 @@ async function waitFor(find) {
   assert.fail('Missing UI state '+String(find))
 }
 
-async function desktop(t,remote,{connect=true,servers=[server],projects=[project],onConnect}={}) {
+async function desktop(t,remote,{connect=true,servers=[server],projects=[project],onConnect,preferences}={}) {
   const dom=new JSDOM(html,{url:'https://test.invalid/',runScripts:'outside-only',pretendToBeVisual:true})
   t.after(()=>dom.window.close())
   const {window}=dom
@@ -34,6 +34,7 @@ async function desktop(t,remote,{connect=true,servers=[server],projects=[project
     if(command==='list_servers')return {projects,servers:servers.map(item=>({projectId:project.id,tags:[],...item}))}
     if(command==='unresolved_runs')return []
     if(command==='connect')return onConnect?onConnect(args):'/home/lab'
+    if(['last_folder','remember_folder','remember_choice'].includes(command))return preferences?.(command,args)??null
     if(command==='disconnect')return
     return remote(command,args)
   }}
@@ -1119,4 +1120,75 @@ test('DT-01: project and SSH select fields match text inputs and keep the native
   const menus=[...doc.querySelectorAll('dialog select')]
   assert(menus.length>=2)
   for(const menu of menus)compare(menu,doc.querySelector('input[aria-label="Server name"]'))
+})
+
+test('T02: reconnect revalidates the last selected root and falls back when it moved',async t=>{
+  let remembered=null
+  let moved=false
+  const visited=[]
+  const prefs=(command,{path})=>{
+    if(command==='last_folder')return remembered
+    remembered=path
+  }
+  const backend=repository(path=>{visited.push(path); return sample(path)})
+  const {click,doc,button}=await desktop(t,(command,args)=>{
+    if(moved && command==='resolve_folder')return {root:'/home/lab',selected:args.path}
+    return backend(command,args)
+  },{preferences:prefs})
+  await click('Shop B')
+  assert.equal(remembered,null)
+  await click('Select folder')
+  assert.equal(remembered,'/home/lab/Shop B')
+  await click('Disconnect')
+  await click('Connect Fixture')
+  await waitFor(()=>doc.querySelector('.branch-table'))
+  assert.deepEqual(visited,[remembered,remembered])
+  await click('Disconnect')
+  moved=true
+  await click('Connect Fixture')
+  await waitFor(()=>button('Select folder')?.disabled===false)
+  assert.match(doc.body.textContent,/repository root changed/)
+  assert(!button('Review changes'))
+  assert.equal(visited.length,2)
+})
+
+test('T04 T07: reconnect restores repository choices against fresh branches and clears merge sources',async t=>{
+  let lastFolder, saved, choices={}, deleted=false
+  const serve=repository(path=>({
+    ...sample(path,deleted?['main','feature/cart']:undefined),saved,defaults:{...choices}
+  }))
+  const {click,doc,button}=await desktop(t,(command,args)=>{
+    if(command==='save_base'){saved=args.base;return}
+    return serve(command,args)
+  },{preferences:(command,args)=>{
+    if(command==='last_folder')return lastFolder
+    if(command==='remember_folder')lastFolder=args.path
+    if(command==='remember_choice')Object.assign(choices,args.choice)
+  }})
+  const reconnect=async()=>{
+    await click('Disconnect')
+    await click('Connect Fixture')
+    await waitFor(()=>doc.querySelector('.branch-table'))
+  }
+  const value=label=>doc.querySelector('[aria-label="'+label+'"]').value
+  await click('Shop A')
+  await click('Select folder')
+  await select(doc,'Remote base','master')
+  await select(doc,'Local target','trunk')
+  await type(doc,'input[aria-label="Update script"]','/ops/update shop')
+  await click('Add feature/cart')
+  await reconnect()
+  assert.equal(value('Remote base'),'master')
+  assert.equal(value('Local target'),'trunk')
+  assert.equal(value('Update script'),'/ops/update shop')
+  assert.equal(doc.querySelectorAll('.order strong').length,0)
+  assert(button('Review changes').disabled)
+  deleted=true
+  await reconnect()
+  assert.equal(value('Remote base'),'')
+  assert.equal(value('Local target'),'')
+  assert.equal(value('Update script'),'/ops/update shop')
+  await type(doc,'input[aria-label="Update script"]','')
+  await reconnect()
+  assert.equal(value('Update script'),'')
 })

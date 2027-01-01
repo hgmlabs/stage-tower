@@ -8,6 +8,7 @@ pub mod status;
 pub(crate) mod sudo;
 pub(crate) mod terminal;
 pub(crate) mod transport;
+pub mod workspace;
 use crate::{ssh::Sessions, storage::Result};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 #[cfg(test)]
