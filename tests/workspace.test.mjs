@@ -406,7 +406,8 @@ test('S01: each row exposes test and connect icons before edit and remove withou
   }
   assert.deepEqual(commands,[])
   await click('Test connection to Other')
-  assert.equal(doc.querySelectorAll('.server-item')[1].querySelector('[role=status]').textContent,'Connection test passed')
+  const result=await waitFor(()=>doc.querySelectorAll('.server-item')[1]?.querySelector('[role=status]'))
+  assert.equal(result.textContent,'Connection test passed')
   assert(!doc.querySelectorAll('.server-item')[0].querySelector('[role=status]'))
   assert(!doc.querySelector('.picker'))
   await click('Remove Other')
