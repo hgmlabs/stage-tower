@@ -67,7 +67,7 @@ Stage Tower opens on **Servers**. It uses native authentication dialogs, an opti
 Choose **Add project** and enter a name. The app groups older connections under **Existing servers**. You can rename a project. Move or remove its servers before you remove the project.
 
 1. Choose **Add server** in the project. Enter a name, host or IP address, port, username and authentication method. Separate optional tags with commas.
-2. Select any required files on the Mac. Set an appropriate connection timeout between 5 and 300 seconds.
+2. Use **Password** or **Private key** for common logins. Choose **Advanced** to select another method, including **Automatic**. Select any required files on the Mac. Set the connection timeout between 5 and 300 seconds.
 3. In **Add server** or **Edit server**, choose **Test connection** to check the current settings without saving. The test closes its SSH session and shows the result in the dialog.
 4. Compare each new SHA-256 host fingerprint with a trusted copy from the administrator. Confirm only matching fingerprints. A changed key blocks the connection. Ask the administrator to verify a rotation before changing trust.
 5. Choose **Save server**. Saving keeps the server disconnected. You can save several accounts on different ports.

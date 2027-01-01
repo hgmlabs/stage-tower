@@ -80,6 +80,7 @@ test('S11: importing a host alias replaces the displayed and saved port for new 
   await type(doc,'.advanced input','test-host')
   await click('Import from file…')
   assert.equal(doc.querySelector(portField).value,'49580')
+  assert.equal(doc.querySelector('select[aria-label="Authentication"]').value,'privateKey')
   await click('Save server')
   await click('Edit test-host')
   port=49581
@@ -1074,10 +1075,51 @@ test('DT-02: Add server keeps its project and saves trimmed, distinct tags witho
   await click('Save server')
   assert.equal(saved.length,1)
   assert.equal(saved[0].projectId,ops.id)
+  assert.equal(saved[0].profile.authentication,'password')
   assert.deepEqual([...saved[0].tags],['api','Staging'])
   assert.equal(saved[0].profile.tags,undefined)
   assert.match(doc.querySelector('section[aria-label=Operations]').textContent,/Gateway.*Disconnected/)
   assert(!doc.querySelector('section[aria-label=Commerce] .server-item'))
+})
+
+test('DT-02: Authentication groups all other SSH methods under Advanced',async t=>{
+  const {doc,click}=await desktop(t,()=>assert.fail('Unexpected request'),{connect:false})
+  await click('Add server')
+  const menu=doc.querySelector('select[aria-label="Authentication"]')
+  const advanced=()=>doc.querySelector('select[aria-label="Advanced method"]')
+  assert.deepEqual([...menu.options].map(item=>item.text),['Password','Private key','Advanced'])
+  assert.equal(menu.value,'password')
+  assert(!advanced())
+  await select(doc,'Authentication','privateKey')
+  assert(doc.querySelector('button[aria-label="Browse for Private key"]'))
+  await select(doc,'Authentication','advanced')
+  assert.equal(advanced().value,'automatic')
+  assert.deepEqual([...advanced().options].map(item=>item.value),[
+    'automatic','agent','certificate','keyboardInteractive','multiple','securityKey','smartCard','gssapi','hostBased'
+  ])
+  await select(doc,'Advanced method','multiple')
+  assert.equal(doc.querySelectorAll('.factor').length,2)
+  await select(doc,'Authentication','password')
+  assert(!advanced() && !doc.querySelector('.factor-order'))
+})
+
+test('DT-03: editing an advanced server preserves the selected method when testing and saving',async t=>{
+  const profile={...server.profile,authentication:'agent',agentSocket:'/fixture/agent'}
+  const tests=[],saves=[]
+  const {doc,click}=await desktop(t,(command,args)=>{
+    assert.equal(command,'edit_server')
+    saves.push(args.profile)
+    return {...server,...args}
+  },{connect:false,servers:[{...server,profile}],onConnect:args=>tests.push(args.draft.profile)})
+  await click('Edit Fixture')
+  assert.equal(doc.querySelector('select[aria-label="Authentication"]').value,'advanced')
+  assert.equal(doc.querySelector('select[aria-label="Advanced method"]').value,'agent')
+  await click('Test connection')
+  await waitFor(()=>doc.querySelector('.test-passed'))
+  await click('Save server')
+  await waitFor(()=>saves.length)
+  assert.deepEqual(structuredClone(tests),[profile])
+  assert.deepEqual(structuredClone(saves),[profile])
 })
 
 test('DT-03: project, text and multi-tag filters combine and clear without selecting a server', async t=>{

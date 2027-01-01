@@ -5,12 +5,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Activity, CheckCircle2, X } from 'lucide-react'
 
-export const methods = {
-  automatic: 'Automatic', password: 'Password', privateKey: 'Private key',
+const advancedMethods = {
+  automatic: 'Automatic',
   agent: 'SSH agent', certificate: 'SSH certificate', keyboardInteractive: 'Keyboard-interactive',
   multiple: 'Multiple factors', securityKey: 'FIDO2 security key', smartCard: 'PKCS#11 smart card',
   gssapi: 'Kerberos (GSSAPI)', hostBased: 'Host-based',
 }
+export const methods = {password: 'Password', privateKey: 'Private key', ...advancedMethods}
 export type Authentication = keyof typeof methods
 export type Factor = {type: 'key'; file: string} | {type: 'password' | 'challenge'}
 export type Profile = { name: string; host: string; username: string; port: number; authentication: Authentication; timeout: number; identityFile?: string | null; certificateFile?: string | null; certificateAgent?: boolean; agentSocket?: string | null; providerFile?: string | null; factors?: Factor[]; alias?:string | null; jumpHosts?:string[] }
@@ -18,7 +19,30 @@ export type Server = { id: string; profile: Profile; projectId: string; tags: st
 export type Project = { id: string; name: string }
 export type Catalog = {projects: Project[]; servers: Server[]}
 export type Destination = {projectId: string; server?: Server}
-const initial: Profile = { name: '', host: '', username: '', port: 22, authentication: 'automatic', timeout: 60 }
+const initial: Profile = { name: '', host: '', username: '', port: 22, authentication: 'password', timeout: 60 }
+
+function AuthenticationMethod({value,change}: {value:Authentication; change:(values:Partial<Profile>)=>void}) {
+  const advanced = value in advancedMethods
+  function choose(authentication: Authentication) {
+    change({
+      authentication, identityFile:null, certificateFile:null, certificateAgent:false,
+      agentSocket:null, providerFile:null,
+      factors: authentication === 'multiple' ? [{type:'key',file:''},{type:'challenge'}] : [],
+    })
+  }
+  return <div className="authentication-method">
+    <label>Authentication<select aria-label="Authentication" value={advanced ? 'advanced' : value}
+      onChange={event=>choose(event.target.value === 'advanced' ? 'automatic' : event.target.value as Authentication)}>
+      <option value="password">{methods.password}</option>
+      <option value="privateKey">{methods.privateKey}</option>
+      <option value="advanced">Advanced</option>
+    </select></label>
+    {advanced && <label>Advanced method<select aria-label="Advanced method" value={value}
+      onChange={event=>choose(event.target.value as Authentication)}>
+      {Object.entries(advancedMethods).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+    </select></label>}
+  </div>
+}
 
 export function Modal({title, close, children, locked=false}: {title: string; close: () => void; children: ReactNode; locked?: boolean}) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -119,9 +143,7 @@ export function ServerForm({server, projectId, projects, choices, close, saved}:
           <label>Port<input required type="number" min={1} max={65535} value={profile.port || ''} onChange={e => change({port: Number(e.target.value)})}/></label>
         </div>
         <label>Username<input required aria-label="Username" spellCheck={false} maxLength={128} placeholder="deploy" value={profile.username} onChange={e => change({username: e.target.value})}/></label>
-        <label>Authentication<select value={profile.authentication} onChange={e => change({authentication: e.target.value as Authentication, identityFile:null, certificateFile:null, certificateAgent:false,agentSocket:null,providerFile:null,factors: e.target.value === "multiple" ? [{type:"key",file:""},{type:"challenge"}] : []})}>
-          {Object.entries(methods).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
-        </select></label>
+        <AuthenticationMethod value={profile.authentication} change={change}/>
         <AuthenticationFields profile={profile} change={change}/>
         <label>Connection timeout (seconds)<input required type="number" min={5} max={300} value={profile.timeout || ''} onChange={e => change({timeout: Number(e.target.value)})}/></label>
         {server && ['password','privateKey','certificate'].includes(server.profile.authentication) &&

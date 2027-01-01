@@ -114,6 +114,9 @@ input:not([type=checkbox]):disabled, select:disabled {
 }
 input::placeholder { color: #8491a5 }
 .host-fields { display: grid; grid-template-columns: 1fr 92px; gap: 16px }
+.authentication-method { display: flex; gap: 12px }
+.authentication-method label { flex: 1 }
+.authentication-method label + label { flex: 1.4 }
 .server-info { display: flex; align-items: center; gap: 14px }
 .server-info svg { color: var(--blue); width: 20px; height: 20px; flex: none }
 .server-info strong { font-size: 15px; font-weight: 600 }
