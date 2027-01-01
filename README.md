@@ -69,8 +69,10 @@ Choose **Add project** and enter a name. The app groups older connections under 
 
 Use the project filter and search box together. Select one or more tags to show servers that match **all** selected tags. Choose **Clear filters** to restore the list. To move a server or change its tags, choose **Edit**. Moving a server keeps its saved credential.
 
+<div align="center">
+
 | Method | What to prepare |
-|---|---|
+|:---|:---|
 | Automatic | Allow system OpenSSH to negotiate. Select a local identity file if needed. |
 | Password | Enter the SSH password when the native dialog opens. |
 | Private key | Choose an owner-only OpenSSH or PEM key. Enter its passphrase on request. |
@@ -82,6 +84,8 @@ Use the project filter and search box together. Select one or more tags to show 
 | PKCS#11 smart card | Select a trusted provider library and insert the test card. Physical reader, PIN and removal tests remain open. |
 | Kerberos (GSSAPI) | Obtain a valid ticket and use the matching server name. Credential delegation is off. |
 | Host-based | Requires administrator-managed Mac host keys, system ssh-keysign policy and server trust. This login still needs a provisioned client test. |
+
+</div>
 
 **Remember on this Mac** is optional for explicit passwords and file passphrases. The app saves the credential to Keychain after login succeeds. It has no storage slot for a one-time code or a hardware PIN. Use **Edit** → **Forget saved credential** to revoke it. Removing a profile removes its app credential and local connection settings. The server and historical run entries remain.
 
@@ -147,8 +151,10 @@ Each new run starts at the reviewed base. If you omit a previously selected sour
 
 <h2 align="center">Recover a run</h2>
 
+<div align="center">
+
 | Condition | Operator action |
-|---|---|
+|:---|:---|
 | Authentication succeeds but fetch fails | Check the Git remote and the server account's credentials. Refresh branches after correction. |
 | Input changed, lock held, or file collision | Keep the files intact. Check active runs and other worktrees. Resolve the reported condition and create a new review. |
 | Cleanup stopped | Inspect the checkout and the run's private backup. Some untracked files might already have moved. Do not overwrite a new file when restoring an old one. |
@@ -156,6 +162,8 @@ Each new run starts at the reviewed base. If you omit a previously selected sour
 | Script failed or timed out | Check its exit, service, processes and server logs. Merged commits can remain. Check for partial external effects before another run. |
 | Script changed Git state | Compare the recorded merged tip and final position. Inspect the index, branches and working files. Correct the script before a new review. |
 | Unknown outcome | Follow the run ID procedure below. Do not start the script manually or repeat the deployment. |
+
+</div>
 
 <h3 align="center">Check an unknown outcome</h3>
 
