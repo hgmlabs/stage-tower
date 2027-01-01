@@ -197,9 +197,16 @@ Use macOS with Apple developer tools, system OpenSSH, Node.js and Rust. The test
 
 From the project directory, run the following commands.
 
-<div align="center">
-<ruby>
+<!-- Keep the desktop gutters outside the scrollable GitHub code block. -->
 <div align="left">
+  <picture>
+    <source media="(min-width: 1280px)" srcset=".github/readme-gutter.svg" width="5" height="1">
+    <img align="left" src=".github/readme-gutter.svg" width="0" height="0" alt="">
+  </picture>
+  <picture>
+    <source media="(min-width: 1280px)" srcset=".github/readme-gutter.svg" width="5" height="1">
+    <img align="right" src=".github/readme-gutter.svg" width="0" height="0" alt="">
+  </picture>
 
 ```sh
 npm ci
@@ -215,8 +222,6 @@ codesign --verify --deep --strict "$app"
 npm run plan
 ```
 
-</div>
-</ruby>
 </div>
 
 Use `npm run tauri -- dev` for development. Set `DEPLOY_TOWER_DATA_DIR` to a new private absolute directory for isolated tests.
