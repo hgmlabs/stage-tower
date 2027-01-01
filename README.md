@@ -1,4 +1,8 @@
-[![Stage Tower — Test your branches together.](https://hgm.com.tr/stage-tower/assets/social/en.png?v=8c17b1db)](https://hgm.com.tr/stage-tower/)
+<p align="center">
+  <a href="https://hgm.com.tr/stage-tower/">
+    <img src="https://hgm.com.tr/stage-tower/assets/social/en.png?v=8c17b1db" alt="Stage Tower — Test your branches together.">
+  </a>
+</p>
 
 <p align="center">
   <a href="https://hgm.com.tr/stage-tower/">Stage Tower website</a> ·
@@ -10,9 +14,13 @@
   Stage Tower is a macOS app for deploying selected Git branches to a staging or test server over SSH. Choose a base branch, set the merge order and review the changes before running your update script.
 </p>
 
-![Stage Tower preparing to merge feature/discounts and fix/cart-total into staging, starting from origin/main.](https://hgm.com.tr/stage-tower/assets/branches.webp?v=9ea81772)
+<p align="center">
+  <img src="https://hgm.com.tr/stage-tower/assets/branches.webp?v=9ea81772" alt="Stage Tower preparing to merge feature/discounts and fix/cart-total into staging, starting from origin/main.">
+</p>
 
-[Disposable test setup](tests/lab/README.md)
+<p align="center">
+  <a href="tests/lab/README.md">Disposable test setup</a>
+</p>
 
 ## Open the app
 
@@ -45,7 +53,9 @@ The app checks the release again. It verifies the signature and the signed versi
 
 Stage Tower opens on **Servers**. It uses native authentication dialogs, an optional terminal and a separate deployment progress view.
 
-![The Servers screen groups sample SSH connections by project and shows tags for staging and test environments.](https://hgm.com.tr/stage-tower/assets/servers.webp?v=d656977c)
+<p align="center">
+  <img src="https://hgm.com.tr/stage-tower/assets/servers.webp?v=d656977c" alt="The Servers screen groups sample SSH connections by project and shows tags for staging and test environments.">
+</p>
 
 Choose **Add project** and enter a name. The app groups older connections under **Existing servers**. You can rename a project. Move or remove its servers before you remove the project.
 
@@ -105,7 +115,9 @@ Select a folder to fetch its branches. Click a branch name under **Remote source
 
 Each row shows the changed file count, lines added (+) and lines removed (−). A rename counts as one file. Binary files count toward the file total only.
 
-![Three commits on fix/cart-total with counts of changed files, additions and deletions.](https://hgm.com.tr/stage-tower/assets/commits.webp?v=991e2fd8)
+<p align="center">
+  <img src="https://hgm.com.tr/stage-tower/assets/commits.webp?v=991e2fd8" alt="Three commits on fix/cart-total with counts of changed files, additions and deletions.">
+</p>
 
 Open a commit to see its full ID, author, date and changed files. Choose a file on the left to compare its removed and added lines. A merge shows changes from its first parent. An initial commit shows additions. Close the diff to return to the list. Use **Older** or **Newer** for another page of 40 commits.
 
@@ -123,7 +135,9 @@ Inspection reads committed files. It leaves local edits and deployment choices i
 8. Check the server, origin, folder, local edits, previous target tip, replacement commit, lost commits, ordered source IDs and script. Cancel if anything is unexpected. Cancel leaves working files and local heads unchanged. A refresh can update remote-tracking refs.
 9. Choose **Reset and deploy** once. Save the run ID. Check both Git and script results in **History**.
 
-![The deployment review shows the Storefront server, the reset to origin/main, local files, merge order and update script.](https://hgm.com.tr/stage-tower/assets/review.webp?v=c0f2be48)
+<p align="center">
+  <img src="https://hgm.com.tr/stage-tower/assets/review.webp?v=c0f2be48" alt="The deployment review shows the Storefront server, the reset to origin/main, local files, merge order and update script.">
+</p>
 
 In the Storefront example, the base is `origin/main` and the target is `staging`. The app locks the shared Git directory and fetches again. If a reviewed input changed, refresh and review it again. The app checks for protected file and directory collisions before any reset. It moves ordinary untracked files to a private run folder and discards reviewed staged and tracked edits. It keeps ignored files in place.
 
