@@ -1,6 +1,6 @@
 [package]
 name = "stage-tower"
-version = "0.1.1"
+version = "0.1.2"
 description = "Stage Tower desktop"
 license = "MIT"
 authors = ["HGM Software <hgm.com.tr>"]

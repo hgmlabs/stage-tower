@@ -24,11 +24,11 @@
 
 <h2 align="center">Open the app</h2>
 
-Download the [Apple Silicon DMG](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.1/Stage-Tower-0.1.1-macos-arm64.dmg). Open it and drag **Stage Tower.app** into **Applications**. Eject the disk image, then open Stage Tower from Applications.
+Download the [Apple Silicon DMG](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.2/Stage-Tower-0.1.2-macos-arm64.dmg). Open it and drag **Stage Tower.app** into **Applications**. Eject the disk image, then open Stage Tower from Applications.
 
-You can also extract the [ZIP archive](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.1/Stage-Tower-0.1.1-macos-arm64.zip) and open **Stage Tower.app**. Both downloads have a SHA-256 checksum in `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.1).
+You can also extract the [ZIP archive](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.2/Stage-Tower-0.1.2-macos-arm64.zip) and open **Stage Tower.app**. Both downloads have a SHA-256 checksum in `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.2).
 
-Version 0.1.1 is an ad hoc signed test build for macOS 13 or later. The package test used macOS 27.3 on arm64. Apple did not notarize this release. If system policy prevents opening the package, use the [local build instructions](#build-and-verify) or ask the Mac administrator.
+Stage Tower 0.1.2 requires an Apple Silicon Mac running macOS 13 or later. The app and DMG use Developer ID signing and Apple notarization. To update an existing installation, select **Updates** in the sidebar.
 
 > [!WARNING]
 > **Use a dedicated test checkout first.** The app updates files in place. A reader can see intermediate changes. A reset can discard edits and remove commits from the local target. The app cannot restore discarded edits or undo script effects.
