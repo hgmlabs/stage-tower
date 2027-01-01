@@ -1,6 +1,10 @@
 # Stage Tower
 
-Stage Tower is a macOS app for deploying selected Git branches to a staging or test server over SSH. It starts on **Servers**. It uses native authentication dialogs, an optional terminal and a separate deployment progress view.
+[Stage Tower website](https://hgm.com.tr/stage-tower/) · [Türkçe](https://hgm.com.tr/stage-tower/tr/) · [Download for Mac](#open-the-app)
+
+Stage Tower is a macOS app for deploying selected Git branches to a staging or test server over SSH. Choose a base branch, set the merge order and review the changes before running your update script.
+
+![Stage Tower preparing to merge feature/discounts and fix/cart-total into staging, starting from origin/main.](evidence/screenshots/demo/branches.webp)
 
 [Work plan and progress](plan/implementation-plan.html) · [Acceptance report](evidence/acceptance.md) · [Disposable test setup](tests/lab/README.md) · [Workflow diagram](plan/deployment-workflow.html)
 
@@ -32,6 +36,10 @@ The app checks the release again. It verifies the signature and the signed versi
 - Choose one trusted, readable executable by its absolute server path. Prefer a script outside the checkout, such as `/opt/ops/update-shop`. It runs from the selected root without arguments, terminal input or interactive privilege prompts. It must preserve the active branch, refs, index and Git status. Include a service check if your workflow needs one.
 
 ## Save and test SSH connections
+
+Stage Tower opens on **Servers**. It uses native authentication dialogs, an optional terminal and a separate deployment progress view.
+
+![The Servers screen groups sample SSH connections by project and shows tags for staging and test environments.](evidence/screenshots/demo/servers.webp)
 
 Choose **Add project** and enter a name. The app groups older connections under **Existing servers**. You can rename a project. Move or remove its servers before you remove the project.
 
@@ -91,6 +99,8 @@ Select a folder to fetch its branches. Click a branch name under **Remote source
 
 Each row shows the changed file count, lines added (+) and lines removed (−). A rename counts as one file. Binary files count toward the file total only.
 
+![Three commits on fix/cart-total with counts of changed files, additions and deletions.](evidence/screenshots/demo/commits.webp)
+
 Open a commit to see its full ID, author, date and changed files. Choose a file on the left to compare its removed and added lines. A merge shows changes from its first parent. An initial commit shows additions. Close the diff to return to the list. Use **Older** or **Newer** for another page of 40 commits.
 
 Inspection reads committed files. It leaves local edits and deployment choices in place. If a branch moves, refresh and select it again. The app does not save diffs in deployment history. Treat displayed source as private. Binary files have no text preview. A commit with over 2,000 files or a patch over 256 KiB or 4,000 lines can exceed the display limits.
@@ -107,9 +117,11 @@ Inspection reads committed files. It leaves local edits and deployment choices i
 8. Check the server, origin, folder, local edits, previous target tip, replacement commit, lost commits, ordered source IDs and script. Cancel if anything is unexpected. Cancel leaves working files and local heads unchanged. A refresh can update remote-tracking refs.
 9. Choose **Reset and deploy** once. Save the run ID. Check both Git and script results in **History**.
 
-For example, select `origin/master` as the base and `trunk` as the target. The app locks the shared Git directory and fetches again. If a reviewed input changed, refresh and review it again. The app checks for protected file and directory collisions before any reset. It moves ordinary untracked files to a private run folder and discards reviewed staged and tracked edits. It keeps ignored files in place.
+![The deployment review shows the Storefront server, the reset to origin/main, local files, merge order and update script.](evidence/screenshots/demo/review.webp)
 
-The app resets or creates local `trunk` at the reviewed master commit. It leaves `origin/trunk` unchanged. It checks the active branch and exact commit before merging each source in order. It checks merge parents and ancestry. Already included sources count as skipped successes. After all checks pass, it runs the selected script once. It never pushes upstream.
+In the Storefront example, the base is `origin/main` and the target is `staging`. The app locks the shared Git directory and fetches again. If a reviewed input changed, refresh and review it again. The app checks for protected file and directory collisions before any reset. It moves ordinary untracked files to a private run folder and discards reviewed staged and tracked edits. It keeps ignored files in place.
+
+The app resets or creates local `staging` at the reviewed commit from `origin/main`. It checks the active branch and exact commit before merging each source in order. It checks merge parents and ancestry. Already included sources count as skipped successes. After all checks pass, it runs the selected script once. It never pushes upstream.
 
 Each new run starts at the reviewed base. If you omit a previously selected source, its unique changes can disappear. No automatic replay occurs.
 
