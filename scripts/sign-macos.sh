@@ -17,9 +17,15 @@ name="Stage-Tower-$version-macos-arm64"
 umask 077
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/stage-tower-sign.XXXXXXXX")
 keychain="$work/signing.keychain-db"
+search_list=(/usr/bin/security list-keychains -d user -s)
 cleanup() {
-  if [[ -f "$keychain" ]]; then /usr/bin/security delete-keychain "$keychain"; fi
-  rm -rf -- "$work"
+  local status=$?
+  if [[ -f "$keychain" ]]; then
+    "${search_list[@]}" || status=1
+    /usr/bin/security delete-keychain "$keychain" || status=1
+  fi
+  rm -rf -- "$work" || status=1
+  exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -34,7 +40,12 @@ issuer=$APPLE_API_ISSUER_ID
 unset APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY_ID APPLE_API_ISSUER_ID APPLE_API_PRIVATE_KEY
 
 keychain_password=$(/usr/bin/openssl rand -hex 32)
+/usr/bin/security list-keychains -d user > "$work/original-keychains"
+while IFS='"' read -r _ path _; do
+  if [[ -n "$path" ]]; then search_list+=("$path"); fi
+done < "$work/original-keychains"
 /usr/bin/security create-keychain -p "$keychain_password" "$keychain"
+"${search_list[@]}" "$keychain"
 /usr/bin/security set-keychain-settings -lut 7200 "$keychain"
 /usr/bin/security unlock-keychain -p "$keychain_password" "$keychain"
 if ! /usr/bin/security import "$work/identity.p12" -f pkcs12 -k "$keychain" -P "$password" -T /usr/bin/codesign; then
@@ -47,7 +58,7 @@ if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
   echo 'Supply one valid Developer ID Application identity and its private key in the P12.' >&2
   exit 1
 fi
-/usr/bin/security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+/usr/bin/security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
 unset keychain_password
 umask 022
 
@@ -61,7 +72,7 @@ notarize() {
   xcrun stapler validate "$target"
 }
 
-/usr/bin/codesign --force --keychain "$keychain" --sign "$identity" --options runtime --timestamp "$app"
+/usr/bin/codesign --force --sign "$identity" --options runtime --timestamp "$app"
 /usr/bin/codesign --verify --strict --deep "$app"
 /usr/bin/ditto -c -k --keepParent "$app" "$work/notary.zip"
 notarize "$work/notary.zip" "$app"
@@ -69,7 +80,7 @@ notarize "$work/notary.zip" "$app"
 
 node scripts/release.mjs --dmg "$app" "$output"
 image="$output/$name.dmg"
-/usr/bin/codesign --force --keychain "$keychain" --sign "$identity" --timestamp --identifier com.hgmlabs.stage-tower.dmg "$image"
+/usr/bin/codesign --force --sign "$identity" --timestamp --identifier com.hgmlabs.stage-tower.dmg "$image"
 notarize "$image" "$image"
 /usr/bin/codesign --verify --strict "$image"
 /usr/sbin/spctl --assess --type open --context context:primary-signature "$image"
