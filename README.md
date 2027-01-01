@@ -28,7 +28,7 @@ Download the [Apple Silicon DMG](https://github.com/hgmlabs/stage-tower/releases
 
 You can also extract the [ZIP archive](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.1/Stage-Tower-0.1.1-macos-arm64.zip) and open **Stage Tower.app**. Both downloads have a SHA-256 checksum in `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.1).
 
-This is an ad hoc signed test build for macOS 13 or later. The package test used macOS 27.3 on arm64. Public signing, notarization, Intel and older macOS versions have no acceptance result. If system policy prevents opening the package, use the [local build instructions](#build-and-verify) or ask the Mac administrator.
+Version 0.1.1 is an ad hoc signed test build for macOS 13 or later. The package test used macOS 27.3 on arm64. Apple did not notarize this release. If system policy prevents opening the package, use the [local build instructions](#build-and-verify) or ask the Mac administrator.
 
 > [!WARNING]
 > **Use a dedicated test checkout first.** The app updates files in place. A reader can see intermediate changes. A reset can discard edits and remove commits from the local target. The app cannot restore discarded edits or undo script effects.
@@ -222,3 +222,21 @@ npm run plan
 Use `npm run tauri -- dev` for development. Set `DEPLOY_TOWER_DATA_DIR` to a new private absolute directory for isolated tests.
 
 Use the [test guide](tests/lab/README.md) for the ignored integration cases. Never aim them at a live checkout. Run `npm run plan` in a workspace that has a local copy of the implementation plan.
+
+<h2 align="center">Sign a macOS release</h2>
+
+The Release workflow uses a Developer ID Application certificate for distribution outside the Mac App Store. It signs the app with the hardened runtime and a secure timestamp, submits it to Apple and staples the accepted ticket. It then signs and notarizes the DMG. The ZIP and in-app update contain the stapled app. The updater also uses the project's existing Tauri signing key.
+
+Set these [GitHub Actions repository secrets](https://github.com/hgmlabs/stage-tower/settings/secrets/actions).
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_CERTIFICATE_BASE64` | Base64 of the exported Developer ID Application identity (`.p12`, including its private key). On macOS, `base64 -i developer-id.p12 \| pbcopy` copies the value. |
+| `APPLE_CERTIFICATE_PASSWORD` | The password used to export the P12. |
+| `APPLE_API_KEY_ID` | The key ID of an App Store Connect team API key with access to notarization. |
+| `APPLE_API_ISSUER_ID` | The issuer UUID shown with the team API key. |
+| `APPLE_API_PRIVATE_KEY` | The complete text of the matching `AuthKey_….p8` file, including both header lines and the line breaks. |
+
+To test the credentials, open [Actions → Release](https://github.com/hgmlabs/stage-tower/actions/workflows/release.yml), choose **Run workflow** and select **trunk**. Download the `stage-tower-release` artifact from the completed run. A manual run on trunk produces test downloads. A matching version tag on a commit from trunk enables publication after the signing, notarization, Gatekeeper and updater checks pass.
+
+For certificate export and notarization details, see the [GitHub certificate guide](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications) and [Apple notarization guide](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).

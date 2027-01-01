@@ -18,13 +18,14 @@ for (const found of [json('package-lock.json').version,json('package-lock.json')
 }
 assert.equal(settings.plugins.updater.requireSignedVersion,true)
 assert.equal(settings.identifier,'com.hgmlabs.deploy-tower')
-const [mode,argument,output] = process.argv.slice(2)
+const [mode,argument,output,notarizedImage] = process.argv.slice(2)
 if (mode==='--check') {
   if (argument!==undefined) assert.equal(argument,tag,'The release tag must match the app version.')
   console.log(tag)
   process.exit(0)
 }
-assert(['--package','--dmg'].includes(mode) && argument && output, 'Use --check [tag], --dmg <app> <new output directory> or --package <app> <new output directory>')
+assert(['--package','--dmg'].includes(mode) && argument && output, 'Use --check [tag], --dmg <app> <new directory> or --package <app> <new directory> [notarized DMG]')
+if (notarizedImage) assert.equal(mode,'--package')
 if (mode==='--package') assert(process.env.TAURI_SIGNING_PRIVATE_KEY || process.env.TAURI_SIGNING_PRIVATE_KEY_PATH,'Set the Tauri signing key.')
 const app = resolve(argument)
 assert.equal(basename(app),'Stage Tower.app')
@@ -42,35 +43,50 @@ const verify = bundle => {
   assert.equal(value('CFBundleIdentifier'),settings.identifier)
   assert.equal(run('/usr/bin/lipo',['-archs',join(bundle,'Contents/MacOS/stage-tower')]),'arm64')
   for (const file of ['LICENSE','THIRD-PARTY-NOTICES.txt']) assert.equal(read(join(bundle,'Contents/Resources',file)),read(file))
+  if (notarizedImage) run('/usr/bin/xcrun',['stapler','validate',bundle])
 }
-function createDiskImage() {
-  const work = mkdtempSync(join(tmpdir(),'stage-tower-dmg-'))
-  const contents = join(work,'contents')
-  const mount = join(work,'mount')
-  const image = join(work,dmg)
+function verifyDiskImage(image) {
+  const mount = mkdtempSync(join(tmpdir(),'stage-tower-mount-'))
   let attached = false
   try {
-    mkdirSync(contents)
-    run('/usr/bin/ditto',[app,join(contents,basename(app))])
-    symlinkSync('/Applications',join(contents,'Applications'))
-    run('/usr/bin/hdiutil',['create','-srcfolder',contents,'-volname','Stage Tower','-fs','HFS+','-format','UDZO',image])
     run('/usr/bin/hdiutil',['verify',image])
-    mkdirSync(mount)
     run('/usr/bin/hdiutil',['attach','-readonly','-nobrowse','-noautoopen','-mountpoint',mount,image])
     attached = true
     const bundled = join(mount,basename(app))
     assert.equal(readlinkSync(join(mount,'Applications')),'/Applications')
     verify(bundled)
     run('/usr/bin/diff',['-qr',app,bundled])
-    copyFileSync(image,join(out,dmg),constants.COPYFILE_EXCL)
   } finally {
     if (attached) run('/usr/bin/hdiutil',['detach',mount])
+    rmSync(mount,{recursive:true,force:true})
+  }
+}
+function createDiskImage() {
+  const work = mkdtempSync(join(tmpdir(),'stage-tower-dmg-'))
+  const contents = join(work,'contents')
+  const image = join(work,dmg)
+  try {
+    mkdirSync(contents)
+    run('/usr/bin/ditto',[app,join(contents,basename(app))])
+    symlinkSync('/Applications',join(contents,'Applications'))
+    run('/usr/bin/hdiutil',['create','-srcfolder',contents,'-volname','Stage Tower','-fs','HFS+','-format','UDZO',image])
+    verifyDiskImage(image)
+    copyFileSync(image,join(out,dmg),constants.COPYFILE_EXCL)
+  } finally {
     rmSync(work,{recursive:true,force:true})
   }
 }
 verify(app)
 run('/bin/mkdir',[out])
-createDiskImage()
+if (notarizedImage) {
+  assert.equal(basename(notarizedImage),dmg)
+  run('/usr/bin/codesign',['--verify','--strict',notarizedImage])
+  run('/usr/bin/xcrun',['stapler','validate',notarizedImage])
+  verifyDiskImage(notarizedImage)
+  copyFileSync(notarizedImage,join(out,dmg),constants.COPYFILE_EXCL)
+} else {
+  createDiskImage()
+}
 if (mode==='--dmg') {
   console.log('Verified '+join(out,dmg))
   process.exit(0)
@@ -86,6 +102,15 @@ try {
   rmSync(unpacked,{recursive:true,force:true})
 }
 run('/usr/bin/tar',['-czf',join(out,pkg),'-C',dirname(app),basename(app)])
+if (notarizedImage) {
+  const extracted = mkdtempSync(join(tmpdir(),'stage-tower-update-'))
+  try {
+    run('/usr/bin/tar',['-xzf',join(out,pkg),'-C',extracted])
+    verify(join(extracted,basename(app)))
+  } finally {
+    rmSync(extracted,{recursive:true,force:true})
+  }
+}
 // Only the signer receives the secret. Never log its output or arguments containing key material.
 execFileSync('node_modules/.bin/tauri',['signer','sign','--app-version',version,join(out,pkg)],{
   stdio:'ignore',env:{...env,TAURI_SIGNING_PRIVATE_KEY,TAURI_SIGNING_PRIVATE_KEY_PATH,

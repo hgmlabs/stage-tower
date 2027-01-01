@@ -169,6 +169,14 @@ fn install_signed_update_in_disposable_bundle() {
         return;
     }
     let bundle = temp.path().join("test.app");
+    if std::env::var_os("STAGE_TOWER_VERIFY_NOTARIZATION").is_some() {
+        assert!(Command::new("/usr/bin/xcrun")
+            .args(["stapler", "validate"])
+            .arg(&bundle)
+            .status()
+            .unwrap()
+            .success());
+    }
     assert!(Command::new("/usr/bin/codesign")
         .args(["--verify", "--strict", "--deep"])
         .arg(&bundle)

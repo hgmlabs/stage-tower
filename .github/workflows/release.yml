@@ -14,9 +14,9 @@ concurrency:
 jobs:
   package:
     name: Test and sign the Apple Silicon app
-    if: github.repository == 'hgmlabs/stage-tower' && github.event.repository.private == false && startsWith(github.ref, 'refs/tags/v')
+    if: github.repository == 'hgmlabs/stage-tower' && github.event.repository.private == false && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/trunk'))
     runs-on: macos-15
-    timeout-minutes: 55
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,22 +26,33 @@ jobs:
         run: |
           set -euo pipefail
           git merge-base --is-ancestor HEAD origin/trunk
-          node scripts/release.mjs --check "$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            node scripts/release.mjs --check "$GITHUB_REF_NAME"
+          else
+            node scripts/release.mjs --check
+          fi
       - uses: ./.github/actions/check-macos
-      - name: Build and check the app bundle
-        run: |
-          set -euo pipefail
-          npm run tauri -- build --bundles app --ci
-          app="src-tauri/target/release/bundle/macos/Stage Tower.app"
-          codesign --force --sign - --timestamp=none "$app"
-          codesign --verify --deep --strict "$app"
-      - name: Build the DMG, sign the update and create checksums
+      - name: Build the app bundle
+        run: npm run tauri -- build --bundles app --ci
+      - name: Sign and notarize the app and DMG
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: bash scripts/sign-macos.sh "src-tauri/target/release/bundle/macos/Stage Tower.app" "$RUNNER_TEMP/installer"
+      - name: Package verified Apple artifacts and sign the update
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: node scripts/release.mjs --package "src-tauri/target/release/bundle/macos/Stage Tower.app" "$RUNNER_TEMP/release"
+        run: |
+          version=$(node -p "require('./package.json').version")
+          node scripts/release.mjs --package "src-tauri/target/release/bundle/macos/Stage Tower.app" \
+            "$RUNNER_TEMP/release" "$RUNNER_TEMP/installer/Stage-Tower-$version-macos-arm64.dmg"
       - name: Verify the update on a disposable app copy
         env:
           STAGE_TOWER_RELEASE_DIR: ${{ runner.temp }}/release
+          STAGE_TOWER_VERIFY_NOTARIZATION: '1'
         run: |
           set -euo pipefail
           cargo test --manifest-path src-tauri/Cargo.toml --locked update::tests::install_signed_update_in_disposable_bundle -- --exact
@@ -58,6 +69,7 @@ jobs:
   publish:
     name: Publish public GitHub release
     needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -80,5 +92,5 @@ jobs:
           name="Stage-Tower-$version-macos-arm64"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Stage Tower $version" \
-            --notes "Open $name.dmg on an Apple Silicon Mac running macOS 13 or later. Drag Stage Tower into Applications, then eject the disk image. You can also download $name.zip. The app has an ad hoc signature and is not notarized by Apple. Use Updates in the sidebar to check for signed updates. See the [operator guide](https://github.com/hgmlabs/stage-tower/blob/$GITHUB_REF_NAME/README.md) for setup and limitations." \
+            --notes "Open $name.dmg on an Apple Silicon Mac running macOS 13 or later. Drag Stage Tower into Applications, then eject the disk image. You can also download $name.zip. The app and DMG are Developer ID signed and notarized by Apple. Use Updates in the sidebar to check for signed updates. See the [operator guide](https://github.com/hgmlabs/stage-tower/blob/$GITHUB_REF_NAME/README.md) for setup and limitations." \
             "$name.dmg" "$name.zip" "$name.app.tar.gz" "$name.app.tar.gz.sig" latest.json SHA256SUMS
