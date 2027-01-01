@@ -183,18 +183,30 @@ impl Sessions {
 #[tauri::command]
 pub async fn connect(
     app: AppHandle,
-    server_id: Uuid,
+    server_id: Option<Uuid>,
     attempt: Uuid,
     test_only: bool,
+    draft: Option<route::TestProfile>,
 ) -> Result<Option<String>> {
     let store = app.state::<Storage>();
     let sessions = app.state::<Sessions>();
-    let chain = route::resolve(&profiles::read(&store)?, server_id)?;
+    let mut servers = profiles::read(&store)?;
+    let (server_id, use_keychain) = match draft {
+        Some(form) if test_only => form.prepare(&mut servers, server_id)?,
+        Some(_) => return Err("Save the server before connecting.".into()),
+        None => (server_id.ok_or("Select a saved server.")?, true),
+    };
+    let chain = route::resolve(&servers, server_id)?;
     let known_hosts: PathBuf = store.path("known_hosts");
     let cancel = sessions.start(server_id, attempt)?;
     let pending = cancel.clone();
     let outcome = tauri::async_runtime::spawn_blocking(move || {
-        route::login(&chain, &known_hosts, &pending, |_, _| {})
+        route::login(&chain, &known_hosts, &pending, |index, prompts| {
+            // Saved jump hosts keep their own credentials during a draft test.
+            if !use_keychain && index + 1 == chain.len() {
+                prompts.disable_keychain();
+            }
+        })
     })
     .await;
     let result = outcome

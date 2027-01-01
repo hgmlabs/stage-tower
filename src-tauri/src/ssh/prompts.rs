@@ -68,6 +68,10 @@ impl Conversation {
         })
     }
 
+    pub(super) fn disable_keychain(&mut self) {
+        self.credential = None;
+    }
+
     pub fn complete(&mut self) -> Result<()> {
         if let (Some(key), Some(value)) = (&self.credential, self.pending.take()) {
             key.save(&value)?;
@@ -109,9 +113,8 @@ impl Conversation {
         let passphrase = matches!(
             self.method,
             Authentication::PrivateKey | Authentication::Certificate
-        ) && prompt.text.starts_with("Enter passphrase for key ")
-            && self.credential.is_some();
-        let can_remember = password || passphrase;
+        ) && prompt.text.starts_with("Enter passphrase for key ");
+        let can_remember = (password || passphrase) && self.credential.is_some();
         self.attempts += 1;
         self.pending = None;
         if can_remember && self.attempts == 1 {

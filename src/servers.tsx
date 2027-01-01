@@ -1,7 +1,7 @@
 import { useConnection } from './connection'
 import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Activity, FolderPlus, Plug, Plus, Server as ServerIcon, Pencil, Trash2 } from 'lucide-react'
+import { FolderPlus, Plug, Plus, Server as ServerIcon, Pencil, Trash2 } from 'lucide-react'
 import { ServerDirectory } from './server-directory'
 import { methods, Modal, ServerForm, ProjectForm, type Catalog, type Destination, type Project, type Server } from './server-form'
 export { methods, Modal, type Authentication, type Factor, type Profile, type Project, type Server } from './server-form'
@@ -69,29 +69,26 @@ export function Servers({session}: {session:ReturnType<typeof useConnection>}) {
       rename={setProjectForm} add={project=>setEditing({projectId:project.id})}
       remove={project=>{setRemoveError('');setDeleting(project)}}>{server=>{
       const {id, profile} = server
-      const session = connection?.server.id === id ? connection : undefined
-      const busy = session?.state === 'testing' || session?.state === 'connecting'
-      return <article key={id} className="server-item"><div className="server-row">
-        <div className="server-info grow">
-          <ServerIcon/>
-          <span className="grow"><strong>{profile.name}</strong><small>{profile.username}@{profile.host} · Port {profile.port} · {methods[profile.authentication]}{profile.alias ? ' · ' + profile.alias : ''}{profile.jumpHosts?.length ? ' · ' + profile.jumpHosts.length + (profile.jumpHosts.length === 1 ? ' hop' : ' hops') : ''}</small>
-            {!!server.tags.length && <span className="tag-list">{server.tags.map(tag=><span key={tag} className="server-tag">{tag}</span>)}</span>}
+      const busy = connection?.state === 'connecting'
+      return <article key={id} className="server-item">
+        <button className="server-row grow" aria-label={'Connect ' + profile.name}
+          aria-describedby={`details-${id} status-${id}`} disabled={busy} onClick={() => void connect(server)}>
+          <span className="server-info grow">
+            <ServerIcon/>
+            <span className="grow"><strong>{profile.name}</strong><small id={`details-${id}`}>{profile.username}@{profile.host} · Port {profile.port} · {methods[profile.authentication]}{profile.alias ? ' · ' + profile.alias : ''}{profile.jumpHosts?.length ? ' · ' + profile.jumpHosts.length + (profile.jumpHosts.length === 1 ? ' hop' : ' hops') : ''}</small>
+              {!!server.tags.length && <span className="tag-list">{server.tags.map(tag=><span key={tag} className="server-tag">{tag}</span>)}</span>}
+            </span>
           </span>
-        </div>
-        <div className="server-status">
-          <span className="status">{busy ? (session.state === 'testing' ? 'Testing…' : 'Connecting…') : 'Disconnected'}</span>
-          {session?.state === 'tested' && <small role="status">Connection test passed</small>}
-        </div>
+          <span id={`status-${id}`} className="status">{busy && connection.server.id === id ? 'Connecting…' : 'Disconnected'}</span>
+          <span className="connect" title="Connect"><Plug/></span>
+        </button>
         <div className="actions server-actions">
-          <button className="icon" aria-label={'Test connection to ' + profile.name} data-label="Test connection" disabled={busy} onClick={() => void connect(server, true)}><Activity/></button>
-          <button className="icon connect" aria-label={'Connect ' + profile.name} data-label="Connect" disabled={busy} onClick={() => void connect(server, false)}><Plug/></button>
           <button className="icon" aria-label={'Edit ' + profile.name} data-label="Edit" onClick={() => {disconnect(); setEditing({projectId:server.projectId,server})}}><Pencil/></button>
           <button className="icon remove" aria-label={'Remove ' + profile.name} data-label="Remove" onClick={() => {disconnect(); setRemoveError(''); setRemoving(server)}}><Trash2/></button>
         </div>
-      </div>
       </article>
     }}</ServerDirectory>}
-    {connection && ['testing','connecting','error'].includes(connection.state) && <Modal close={disconnect} title={connection.error ? 'Connection failed' : 'Connecting…'}>
+    {connection && connection.state!=='connected' && <Modal close={disconnect} title={connection.error ? 'Connection failed' : 'Connecting…'}>
       <p>{connection.server.profile.name} · {connection.server.profile.username}@{connection.server.profile.host}</p>
       {connection.error ? <p role="alert">{connection.error}</p> : <p>Complete any sign-in requests in the Mac dialog.</p>}
       <footer><button onClick={disconnect}>{connection.error ? 'Close' : 'Cancel'}</button></footer>

@@ -67,9 +67,19 @@ main { padding: 32px clamp(24px, 3.3vw, 56px); display: flex; flex-direction: co
 .grow { flex: 1; min-width: 0; overflow-wrap: anywhere }
 .panel, dialog { border-radius: 12px; border: 1px solid var(--line); background: white; box-shadow: 0 2px 4px #25355306 }
 .servers { padding: 0 20px }
-.server-row { gap: 14px; padding: 19px 0 }
-.server-row + .server-row { border-top: 1px solid var(--line) }
-.server-row p, .hint { font-size: 13px }
+.server-item { display: flex; align-items: center; gap: 6px }
+.server-row {
+  gap: 14px; padding: 19px 6px 19px 10px; margin-left: -10px; text-align: left;
+  font-weight: 400; white-space: normal; border: 0; background: transparent; box-shadow: none;
+}
+.server-row:hover:enabled { background: #f4f7fd }
+.server-row .status { white-space: nowrap }
+.server-row .connect {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px;
+  color: var(--blue); background: #edf3ff;
+}
+.server-row:is(:hover,:focus-visible) .connect { background: #dce8ff }
+.hint { font-size: 13px }
 .status { display: inline-flex; align-items: center; color: var(--muted); gap: 6px; font-size: 12px }
 .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #a7b2c1 }
 dialog { width: min(480px, 90vw); padding: 24px; color: inherit; max-height: 90vh; box-shadow: 0 16px 72px #12254033 }
@@ -77,6 +87,14 @@ dialog::backdrop { background: #13233f50 }
 dialog header { margin-bottom: 18px }
 dialog form { display: grid; gap: 16px }
 dialog footer { justify-content: end; padding-top: 16px; border-top: 1px solid var(--line) }
+.server-form fieldset { display: grid; gap: 16px; border: 0; margin: 0; padding: 0; min-width: 0 }
+.server-form footer {
+  position: sticky; bottom: -24px; margin-bottom: -24px; padding-bottom: 24px; background: white;
+  display: grid; grid-template-columns: 1fr auto auto; justify-items: start;
+}
+.server-form footer p { grid-column: 1 / -1; font-size: 13px; overflow-wrap: anywhere }
+.test-passed { display: flex; align-items: center; gap: 6px; color: #167958 }
+.test-passed svg { width: 16px; height: 16px }
 .icon { box-shadow: none; border: 1px solid transparent; background: transparent; color: var(--muted); padding: 6px }
 label { display: grid; min-width: 0; gap: 6px; font-size: 13px; font-weight: 550 }
 input:not([type=checkbox]), select {
@@ -100,12 +118,8 @@ input::placeholder { color: #8491a5 }
 .server-info svg { color: var(--blue); width: 20px; height: 20px; flex: none }
 .server-info strong { font-size: 15px; font-weight: 600 }
 .server-info small { display: block; font-size: 13px; color: var(--muted); margin-top: 3px }
-.server-status { display: grid; justify-items: end; gap: 3px }
-.server-status [role=status] { color: #167958 }
 .server-actions { gap: 4px }
 .server-actions .icon { position: relative; width: 34px; height: 34px }
-.server-actions .connect { color: var(--blue); background: #edf3ff; margin-right: 6px }
-.server-actions .connect:hover:enabled { background: #dce8ff }
 .server-actions .remove:hover:enabled { background: #fff0ef; color: #b32929 }
 .server-actions .icon:is(:hover,:focus-visible)::after {
   content: attr(data-label); position: absolute; z-index: 2; bottom: calc(100% + 6px);

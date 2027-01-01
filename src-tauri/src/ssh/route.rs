@@ -1,11 +1,50 @@
 use super::{
     client::{option, Master},
+    credential::Credential,
     prompts::Conversation,
 };
-use crate::{profiles::Server, storage::Result};
+use crate::{
+    profiles::{Profile, Server},
+    storage::Result,
+};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{path::Path, process::Command, sync::atomic::AtomicBool};
 use uuid::Uuid;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TestProfile {
+    pub project_id: Uuid,
+    pub profile: Profile,
+}
+
+impl TestProfile {
+    pub(super) fn prepare(
+        self,
+        servers: &mut Vec<Server>,
+        server_id: Option<Uuid>,
+    ) -> Result<(Uuid, bool)> {
+        self.profile.validate()?;
+        if let Some(id) = server_id {
+            let saved = servers
+                .iter_mut()
+                .find(|server| server.id == id)
+                .ok_or("Server no longer exists.")?;
+            let previous = Credential::for_server(saved);
+            saved.profile = self.profile;
+            return Ok((id, previous == Credential::for_server(saved)));
+        }
+        let id = Uuid::new_v4();
+        servers.push(Server {
+            id,
+            project_id: self.project_id,
+            tags: Vec::new(),
+            profile: self.profile,
+        });
+        Ok((id, false))
+    }
+}
 
 pub fn resolve(servers: &[Server], id: Uuid) -> Result<Vec<Server>> {
     let find = |id| {

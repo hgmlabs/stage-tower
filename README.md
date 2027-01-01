@@ -68,10 +68,10 @@ Choose **Add project** and enter a name. The app groups older connections under 
 
 1. Choose **Add server** in the project. Enter a name, host or IP address, port, username and authentication method. Separate optional tags with commas.
 2. Select any required files on the Mac. Set an appropriate connection timeout between 5 and 300 seconds.
-3. Choose **Save server**. Saving does not connect. You can save several accounts on different ports.
-4. On the server row, choose the pulse icon for **Test connection**. Compare each new SHA-256 host fingerprint against a trusted administrator copy.
-5. Confirm only matching fingerprints. A changed key blocks the connection. Ask the administrator to verify a rotation before changing trust.
-6. Choose the blue plug icon for **Connect**. Each row shows **Test connection**, **Connect**, **Edit** and **Remove** in that order. Hover over an icon or focus it with the keyboard to see its label.
+3. In **Add server** or **Edit server**, choose **Test connection** to check the current settings without saving. The test closes its SSH session and shows the result in the dialog.
+4. Compare each new SHA-256 host fingerprint with a trusted copy from the administrator. Confirm only matching fingerprints. A changed key blocks the connection. Ask the administrator to verify a rotation before changing trust.
+5. Choose **Save server**. Saving keeps the server disconnected. You can save several accounts on different ports.
+6. Click the server row to connect. You can also focus the row and press Enter. **Edit** and **Remove** open separate dialogs.
 7. **Disconnect** or returning to **Servers** ends the session. On reconnect, Stage Tower reopens the last selected folder for that SSH profile and working user, then fetches current branches. If the folder moved or you lost access, choose another folder.
 
 Use the project filter and search box together. Select one or more tags to show servers that match **all** selected tags. Choose **Clear filters** to restore the list. To move a server or change its tags, choose **Edit**. Moving a server keeps its saved credential.

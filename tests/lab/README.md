@@ -90,7 +90,7 @@ The hardware matrix still requires an enrolled test security key, smart card and
 
 Run `sh tests/lab/run.sh switch::` and `sh tests/lab/run.sh repository::user::`. The first group checks password, cancellation, denial, return, parallel reads and session replacement. The second group checks file ownership, Git, script identity, recovery and script count.
 
-For the packaged test, create a separate guest with `--switch-users`. After startup, run `python3 tests/lab/machine.py seed "$WORK/final-lab" --switch-users`. Its unique path starts with /home/deployer/. Use the **Test connection** and **Connect** icons directly from the server list. Test cancellation with alternate. Switch to deployer and verify the home. Return to lab. Switch again and use the new fixture path for the two runs below. Check that each history entry includes the SSH user and the selected account. Check server status only after switching to the account that ran the script.
+For the packaged test, create a separate guest with `--switch-users`. After startup, run `python3 tests/lab/machine.py seed "$WORK/final-lab" --switch-users`. Its unique path starts with /home/deployer/. Choose **Test connection** in **Edit server**. Close the dialog and click the server row to connect. Test cancellation with alternate. Switch to deployer and verify the home. Return to lab. Switch again and use the new fixture path for the two runs below. Check that each history entry includes the SSH user and the selected account. Check server status only after switching to the account that ran the script.
 
 ## Repeat the packaged test
 
@@ -100,7 +100,7 @@ Prepare a new `$WORK/final-lab` with the same image and port 49590. Use the same
 DEPLOY_TOWER_DATA_DIR="$WORK/packaged" "artifacts/Stage Tower.app/Contents/MacOS/stage-tower"
 ```
 
-1. Follow the [operator guide](../../README.md). Use lab, 127.0.0.1, the new port and the generated identity file. Check **Test connection** and **Connect**.
+1. Follow the [operator guide](../../README.md). Use lab, 127.0.0.1, the new port and the generated identity file. Choose **Test connection** in **Add server**. Check that the result appears in the dialog. Save the server. Check that **Edit** and **Remove** open separate dialogs without connecting. Cancel each dialog. Click the server name to connect.
 2. Select Shop A, then Shop B. Check the unique branch and remote default change.
 3. In Shop B, click feature/cart. Check the two commits. The cart change shows 1 file, +1 and −1. The initial commit shows 3 files, +4 and −0. Open each. Check the price edit. In the initial commit, select readme and src/price separately. Close the diff. Use master as base and trunk as target. Add fix/tax then feature/cart using **+**. Drag the second grip above the first. Choose the seed root's `update shop` executable. Review the exact commit IDs, cancel, verify the files and repeat to confirm.
 4. Check the final tip and the single script entry. Confirm that the bare refs did not change.

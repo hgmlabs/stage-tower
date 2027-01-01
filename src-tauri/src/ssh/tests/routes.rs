@@ -7,6 +7,46 @@ use std::{
 };
 
 #[test]
+fn connection_tests_keep_drafts_private_and_reuse_only_matching_credentials() {
+    let temp = tempfile::tempdir().unwrap();
+    let storage = Storage::open(temp.path().into()).unwrap();
+    let profile = serde_json::from_value(json!({
+        "name":"Fixture", "host":"127.0.0.1", "port":22, "username":"lab",
+        "authentication":"password", "timeout":8
+    }))
+    .unwrap();
+    let saved = profiles::add(&storage, profile).unwrap();
+    let draft = |profile| route::TestProfile {
+        project_id: saved.project_id,
+        profile,
+    };
+    let mut servers = profiles::read(&storage).unwrap();
+    let mut form = saved.profile.clone();
+    form.name = "Renamed".into();
+    assert_eq!(
+        draft(form.clone()).prepare(&mut servers, Some(saved.id)),
+        Ok((saved.id, true))
+    );
+    form.port = 2201;
+    assert_eq!(
+        draft(form.clone()).prepare(&mut servers, Some(saved.id)),
+        Ok((saved.id, false))
+    );
+    assert_eq!(route::resolve(&servers, saved.id).unwrap()[0].profile, form);
+    let (new_id, reuse) = draft(form.clone()).prepare(&mut servers, None).unwrap();
+    assert_ne!(new_id, saved.id);
+    assert!(!reuse);
+    form.jump_hosts = vec![new_id];
+    draft(form.clone())
+        .prepare(&mut servers, Some(new_id))
+        .unwrap();
+    assert!(route::resolve(&servers, new_id).is_err());
+    form.port = 0;
+    assert!(draft(form).prepare(&mut servers, None).is_err());
+    assert_eq!(profiles::read(&storage).unwrap(), vec![saved]);
+}
+
+#[test]
 fn structured_import_rejects_command_text() {
     for extra in [
         "ProxyCommand nc host 22",

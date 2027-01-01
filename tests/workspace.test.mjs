@@ -18,7 +18,7 @@ async function waitFor(find) {
   assert.fail('Missing UI state '+String(find))
 }
 
-async function desktop(t,remote,{connect=true,servers=[server],projects=[project],onConnect,preferences,checkUpdate,interval}={}) {
+async function desktop(t,remote,{connect=true,servers=[server],projects=[project],onConnect,onDisconnect,preferences,checkUpdate,interval}={}) {
   const dom=new JSDOM(html,{url:'https://test.invalid/',runScripts:'outside-only',pretendToBeVisual:true})
   t.after(()=>dom.window.close())
   const {window}=dom
@@ -37,7 +37,7 @@ async function desktop(t,remote,{connect=true,servers=[server],projects=[project
     if(command==='unresolved_runs')return []
     if(command==='connect')return onConnect?onConnect(args):'/home/lab'
     if(['last_folder','remember_folder','remember_choice'].includes(command))return preferences?.(command,args)??null
-    if(command==='disconnect')return
+    if(command==='disconnect')return onDisconnect?.(args)
     return remote(command,args)
   }}
   window.eval(program)
@@ -389,39 +389,111 @@ test('T13: a valid unusual source name remains literal branch text',async t=>{
   assert(!doc.querySelector('sale'))
 })
 
-test('S01: each row exposes test and connect icons before edit and remove without selection',async t=>{
+test('S01: the server row connects and its edit and remove actions stay separate',async t=>{
   const second={id:'22222222-2222-4222-8222-222222222222',profile:{...server.profile,name:'Other',username:'other',port:2201}}
   const commands=[]
   const {doc,click,button}=await desktop(t,repository(path=>sample(path)),{
     connect:false, servers:[server,second],
-    onConnect:({serverId,testOnly})=>{
-      commands.push([serverId,testOnly])
-      if(!testOnly)return '/home/lab'
+    onConnect:args=>{
+      commands.push(args)
+      return '/home/lab'
     }
   })
   await waitFor(()=>doc.querySelectorAll('.server-row').length===2)
   for(const [index,name] of ['Fixture','Other'].entries()){
-    const row=doc.querySelectorAll('.server-row')[index]
-    const buttons=[...row.querySelectorAll('button')]
-    assert.deepEqual(buttons.map(b=>b.getAttribute('aria-label')),['Test connection to '+name,'Connect '+name,'Edit '+name,'Remove '+name])
-    assert(buttons.every(b=>b.querySelector('svg')&&!b.textContent.trim()&&b.dataset.label))
-    assert(!row.querySelector('[aria-pressed]'))
+    const item=doc.querySelectorAll('.server-item')[index]
+    assert.deepEqual([...item.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')),
+      ['Connect '+name,'Edit '+name,'Remove '+name])
+    assert.equal(item.querySelector('button.server-row strong').textContent,name)
   }
-  assert.deepEqual(commands,[])
-  await click('Test connection to Other')
-  const result=await waitFor(()=>doc.querySelectorAll('.server-item')[1]?.querySelector('[role=status]'))
-  assert.equal(result.textContent,'Connection test passed')
-  assert(!doc.querySelectorAll('.server-item')[0].querySelector('[role=status]'))
-  assert(!doc.querySelector('.picker'))
+  assert(!button('Test connection'))
+  await click('Edit Other')
+  assert(button('Test connection'))
+  await click('Cancel')
   await click('Remove Other')
   assert.match(doc.querySelector('dialog').textContent,/Remove Other/)
   await click('Cancel')
-  await click('Connect Fixture')
-  assert.deepEqual(commands,[[second.id,true],[server.id,false]])
-  assert(button('Disconnect'))
+  assert.deepEqual(commands,[])
+  button('Connect Other').querySelector('strong').click()
+  await waitFor(()=>button('Disconnect'))
+  assert.equal(commands.length,1)
+  assert.equal(commands[0].serverId,second.id)
+  assert.equal(commands[0].testOnly,false)
+  assert.equal(commands[0].draft,undefined)
   await click('Disconnect')
-  assert(button('Test connection to Fixture'))
+  assert(button('Connect Fixture'))
   assert(!doc.querySelector('.picker'))
+})
+
+test('S01: Add and Edit test the current fields without saving or starting a workspace',async t=>{
+  const attempts=[]
+  const writes=[]
+  const {doc,click,button}=await desktop(t,command=>writes.push(command),{
+    connect:false,
+    onConnect:args=>{
+      attempts.push(args)
+      if (args.draft.profile.host==='bad.example')throw 'Connection refused'
+    }
+  })
+  await click('Add server')
+  await click('Test connection')
+  assert.equal(attempts.length,0)
+  await type(doc,'input[aria-label="Server name"]',' Gateway ')
+  await type(doc,'input[aria-label=Host]','bad.example')
+  await type(doc,'input[aria-label=Username]','lab')
+  await click('Test connection')
+  await waitFor(()=>doc.querySelector('dialog [role=alert]'))
+  assert.match(doc.querySelector('dialog').textContent,/Connection refused/)
+  await type(doc,'input[aria-label=Host]','127.0.0.1')
+  assert(!doc.querySelector('dialog [role=alert]'))
+  await click('Test connection')
+  const result=await waitFor(()=>doc.querySelector('dialog [role=status]'))
+  assert.equal(result.textContent,'Connection test passed')
+  assert.equal(attempts[1].serverId,undefined)
+  assert.equal(attempts[1].draft.profile.name,'Gateway')
+  assert.equal(attempts[1].draft.profile.host,'127.0.0.1')
+  assert.equal(attempts[1].draft.projectId,project.id)
+  await click('Cancel')
+  assert(!button('Connect Gateway'))
+
+  await click('Edit Fixture')
+  await type(doc,'.host-fields input[type=number]','2298')
+  await click('Test connection')
+  await waitFor(()=>doc.querySelector('dialog [role=status]'))
+  assert.equal(attempts[2].serverId,server.id)
+  assert.equal(attempts[2].draft.profile.port,2298)
+  assert(attempts.every(attempt=>attempt.testOnly))
+  await type(doc,'input[aria-label=Username]','another')
+  assert(!doc.querySelector('dialog [role=status]'))
+  await click('Cancel')
+  assert.match(button('Connect Fixture').textContent,/lab@.*Port 2222/)
+  assert.deepEqual(writes,[])
+  assert(!doc.querySelector('.picker'))
+})
+
+test('S12: canceling a form test or closing its dialog stops only its own pending login',async t=>{
+  const pending=[]
+  const stopped=[]
+  const {click,button,doc}=await desktop(t,()=>assert.fail('Unexpected save'),{
+    connect:false,
+    onConnect:({attempt})=>new Promise(resolve=>pending.push({attempt,resolve})),
+    onDisconnect:({attempt})=>stopped.push(attempt)
+  })
+  await click('Edit Fixture')
+  await click('Test connection')
+  assert(button('Save server').disabled)
+  await click('Cancel test')
+  await click('Test connection')
+  pending[0].resolve()
+  await delay(10)
+  assert(button('Cancel test'))
+  assert(!doc.querySelector('.test-passed'))
+  await click('Close')
+  await waitFor(()=>stopped.length===2)
+  assert.deepEqual(stopped,pending.map(item=>item.attempt))
+  pending[1].resolve()
+  await click('Edit Fixture')
+  assert(!doc.querySelector('dialog [role=status]'))
 })
 
 const accountInput='[aria-label="Server username"]'
