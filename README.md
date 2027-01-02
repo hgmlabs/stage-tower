@@ -87,7 +87,7 @@ Use the project filter and search box together. Select one or more tags to show 
 | SSH certificate | Choose the user certificate and matching private key. For agent use, load both the key and certificate. |
 | Keyboard-interactive | Answer each server challenge in order. Check the account and host on each prompt. |
 | Multiple factors | Add two to six factors in server order. Use distinct keys, a password or a keyboard-interactive challenge. Complete any approval before the timeout. |
-| FIDO2 security key | Choose the OpenSSH key handle and an optional compatible provider. Physical presence, cancellation and PIN tests remain open. |
+| FIDO2 security key | Choose the OpenSSH key handle. If system OpenSSH needs a provider, select a trusted library such as [sk-libfido2](https://formulae.brew.sh/formula/openssh-sk-provider). YubiKey touch, cancellation and removal passed. PIN tests remain open. |
 | PKCS#11 smart card | Select a trusted provider library and insert the test card. Physical reader, PIN and removal tests remain open. |
 | Kerberos (GSSAPI) | Obtain a valid ticket and use the matching server name. Credential delegation is off. |
 | Host-based | Requires administrator-managed Mac host keys, system `ssh-keysign` policy and server trust. This login still needs a provisioned client test. |
