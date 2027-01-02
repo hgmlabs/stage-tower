@@ -24,11 +24,11 @@
 
 <h2 align="center">Open the app</h2>
 
-Download the [Apple Silicon DMG](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.2/Stage-Tower-0.1.2-macos-arm64.dmg). Open it and drag **Stage Tower.app** into **Applications**. Eject the disk image, then open Stage Tower from Applications.
+Download the [Apple Silicon DMG](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.3/Stage-Tower-0.1.3-macos-arm64.dmg). Open it and drag **Stage Tower.app** into **Applications**. Eject the disk image, then open Stage Tower from Applications.
 
-You can also extract the [ZIP archive](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.2/Stage-Tower-0.1.2-macos-arm64.zip) and open **Stage Tower.app**. Both downloads have a SHA-256 checksum in `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.2).
+You can also extract the [ZIP archive](https://github.com/hgmlabs/stage-tower/releases/download/v0.1.3/Stage-Tower-0.1.3-macos-arm64.zip) and open **Stage Tower.app**. Both downloads have a SHA-256 checksum in `SHA256SUMS` on the [release page](https://github.com/hgmlabs/stage-tower/releases/tag/v0.1.3).
 
-Stage Tower 0.1.2 requires an Apple Silicon Mac running macOS 13 or later. The app and DMG use Developer ID signing and Apple notarization. To update an existing installation, select **Updates** in the sidebar.
+Stage Tower 0.1.3 requires an Apple Silicon Mac running macOS 13 or later. The app and DMG use Developer ID signing and Apple notarization.
 
 > [!WARNING]
 > **Use a dedicated test checkout first.** The app updates files in place. A reader can see intermediate changes. A reset can discard edits and remove commits from the local target. The app cannot restore discarded edits or undo script effects.
@@ -37,7 +37,7 @@ Stage Tower 0.1.2 requires an Apple Silicon Mac running macOS 13 or later. The a
 
 The installed version appears at the bottom of the sidebar. In version 0.1.2, select **Updates** to check for a newer release.
 
-Builds from `trunk` check [public GitHub releases](https://github.com/hgmlabs/stage-tower/releases) at startup and every 30 minutes. The **Updates** label and download icon appear when a newer version is available. You can also select the version number to check manually.
+Stage Tower 0.1.3 checks [public GitHub releases](https://github.com/hgmlabs/stage-tower/releases) at startup and every 30 minutes. The **Updates** label and download icon appear when a newer version is available. You can also select the version number to check manually.
 
 You can check for updates without a GitHub account or GitHub CLI. Keep the app in a folder you can write to.
 
